@@ -1,0 +1,71 @@
+// Copyright 2026 blubskye — AGPL-3.0
+syntax = "proto3";
+package root;
+option go_package = "github.com/blubskye/gorootapp/internal/proto;rootproto";
+
+import "uuid.proto";
+import "google/protobuf/timestamp.proto";
+import "google/protobuf/empty.proto";
+
+message FileCreatedPacket {
+  int32  packet_type  = 1;
+  Uuid   community_id = 3;
+  Uuid   container_id = 4;
+  Uuid   directory_id = 5;
+  Uuid   id           = 6;
+  string name         = 7;
+  int64  length       = 8;
+  string mime_type    = 9;
+  google.protobuf.Timestamp modified_at = 11;
+}
+
+message FileEditedPacket {
+  int32  packet_type  = 1;
+  Uuid   community_id = 3;
+  Uuid   container_id = 4;
+  Uuid   id           = 5;
+  string name         = 7;
+}
+
+message FileDeletedPacket {
+  int32 packet_type  = 1;
+  Uuid  community_id = 3;
+  Uuid  container_id = 4;
+  Uuid  id           = 6;
+}
+
+message FileGetRequest {
+  Uuid community_id = 10;
+  Uuid container_id = 11;
+  Uuid id           = 12;
+}
+
+message FileListRequest {
+  Uuid community_id = 10;
+  Uuid container_id = 11;
+}
+
+message FileDeleteRequest {
+  Uuid community_id = 10;
+  Uuid container_id = 11;
+  Uuid id           = 12;
+}
+
+message FileResponse {
+  Uuid   id           = 10;
+  string name         = 11;
+  int64  length       = 12;
+  string mime_type    = 15;
+  Uuid   container_id = 17;
+  google.protobuf.Timestamp modified_at = 14;
+}
+
+message FileListResponse {
+  repeated FileResponse files = 11;
+}
+
+service FileGrpcService {
+  rpc Get    (FileGetRequest)    returns (FileResponse);
+  rpc List   (FileListRequest)   returns (FileListResponse);
+  rpc Delete (FileDeleteRequest) returns (google.protobuf.Empty);
+}

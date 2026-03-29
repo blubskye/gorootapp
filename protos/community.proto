@@ -1,0 +1,221 @@
+// Copyright 2026 blubskye — AGPL-3.0
+syntax = "proto3";
+package root;
+option go_package = "github.com/blubskye/gorootapp/internal/proto;rootproto";
+
+import "uuid.proto";
+import "types.proto";
+import "google/protobuf/empty.proto";
+import "google/protobuf/wrappers.proto";
+import "google/protobuf/timestamp.proto";
+
+// ─── Community ────────────────────────────────────────────────────────────────
+
+message CommunityGetRequest  { Uuid community_id = 10; }
+message CommunityGetExtendedRequest { Uuid community_id = 10; }
+
+message CommunityGetResponse {
+  Uuid   id           = 4;
+  Uuid   owner_user_id = 5;
+  string name         = 7;
+  string picture_hex  = 8;
+}
+
+message CommunityEditRequest {
+  RootContext context = 1;
+  Uuid   community_id = 10;
+  string name         = 11;
+}
+
+message CommunityEditResponse {
+  Uuid   id   = 4;
+  string name = 7;
+}
+
+message CommunityGetExtendedResponse {
+  Uuid   id   = 10;
+  string name = 11;
+  repeated CommunityMemberExtendedResponse community_members = 17;
+  repeated CommunityRoleResponse            community_roles   = 18;
+}
+
+service CommunityGrpcService {
+  rpc Get         (CommunityGetRequest)         returns (CommunityGetResponse);
+  rpc Edit        (CommunityEditRequest)        returns (CommunityEditResponse);
+  rpc GetExtended (CommunityGetExtendedRequest) returns (CommunityGetExtendedResponse);
+}
+
+// ─── CommunityMember ──────────────────────────────────────────────────────────
+
+message CommunityMemberAttachPacket {
+  int32 packet_type  = 1;
+  Uuid  community_id = 3;
+  Uuid  user_id      = 4;
+  int32 online_status = 5;
+}
+
+message CommunityMemberGetRequest {
+  Uuid community_id = 10;
+  Uuid user_id      = 11;
+}
+
+message CommunityMemberListAllRequest {
+  Uuid community_id = 10;
+}
+
+message CommunityMemberExtendedResponse {
+  Uuid   user_id              = 10;
+  string nickname             = 12;
+  repeated Uuid community_role_ids = 13;
+  google.protobuf.Timestamp subscribed_at = 17;
+}
+
+message CommunityMemberExtendedListResponse {
+  repeated CommunityMemberExtendedResponse community_members = 10;
+}
+
+service CommunityMemberGrpcService {
+  rpc Get     (CommunityMemberGetRequest)     returns (CommunityMemberExtendedResponse);
+  rpc ListAll (CommunityMemberListAllRequest) returns (CommunityMemberExtendedListResponse);
+}
+
+// ─── CommunityMemberBan ───────────────────────────────────────────────────────
+
+message CommunityMemberBanCreatedPacket {
+  int32 packet_type  = 1;
+  Uuid  community_id = 3;
+  Uuid  user_id      = 4;
+}
+
+message CommunityMemberBanDeletedPacket {
+  int32 packet_type  = 1;
+  Uuid  community_id = 3;
+  Uuid  user_id      = 4;
+}
+
+message CommunityMemberBanCreateRequest {
+  RootContext context = 1;
+  Uuid community_id   = 10;
+  Uuid user_id        = 11;
+  google.protobuf.StringValue reason     = 12;
+  google.protobuf.Timestamp   expires_at = 13;
+}
+
+message CommunityMemberBanDeleteRequest {
+  RootContext context = 1;
+  Uuid community_id   = 10;
+  Uuid user_id        = 11;
+}
+
+message CommunityMemberBanListRequest {
+  Uuid community_id = 10;
+}
+
+message CommunityMemberBanResponse {
+  Uuid id             = 10;
+  Uuid community_id   = 11;
+  Uuid user_id        = 12;
+  Uuid agent_user_id  = 13;
+  google.protobuf.Timestamp expires_at = 14;
+}
+
+message CommunityMemberBanListResponse {
+  repeated CommunityMemberBanResponse community_member_bans = 10;
+}
+
+message CommunityMemberBanKickRequest {
+  RootContext context = 1;
+  Uuid community_id   = 10;
+  Uuid user_id        = 11;
+}
+
+service CommunityMemberBanGrpcService {
+  rpc Create (CommunityMemberBanCreateRequest) returns (CommunityMemberBanResponse);
+  rpc Delete (CommunityMemberBanDeleteRequest) returns (google.protobuf.Empty);
+  rpc Kick   (CommunityMemberBanKickRequest)   returns (google.protobuf.Empty);
+  rpc List   (CommunityMemberBanListRequest)   returns (CommunityMemberBanListResponse);
+}
+
+// ─── CommunityRole ────────────────────────────────────────────────────────────
+
+message CommunityMemberRoleCreatedPacket {
+  int32 packet_type       = 1;
+  Uuid  community_id      = 3;
+  repeated Uuid user_ids  = 4;
+  Uuid  community_role_id = 5;
+}
+
+message CommunityMemberRoleDeletedPacket {
+  int32 packet_type       = 1;
+  Uuid  community_id      = 3;
+  repeated Uuid user_ids  = 4;
+  Uuid  community_role_id = 5;
+}
+
+message CommunityRoleCreateRequest {
+  RootContext context = 1;
+  Uuid   community_id = 10;
+  string name         = 11;
+  google.protobuf.StringValue color_hex = 12;
+}
+
+message CommunityRoleEditRequest {
+  RootContext context = 1;
+  Uuid   community_id = 10;
+  Uuid   id           = 11;
+  string name         = 13;
+  string color_hex    = 14;
+}
+
+message CommunityRoleDeleteRequest {
+  RootContext context = 1;
+  Uuid community_id   = 10;
+  Uuid id             = 11;
+}
+
+message CommunityRoleListRequest {
+  Uuid community_id = 10;
+}
+
+message CommunityRoleResponse {
+  Uuid   id        = 10;
+  string name      = 13;
+  string color_hex = 14;
+  float  position  = 15;
+}
+
+message CommunityRoleCreateResponse {
+  Uuid   id        = 4;
+  string name      = 7;
+  string color_hex = 8;
+}
+
+message CommunityRoleListResponse {
+  repeated CommunityRoleResponse community_roles = 10;
+}
+
+service CommunityRoleGrpcService {
+  rpc Create (CommunityRoleCreateRequest) returns (CommunityRoleCreateResponse);
+  rpc Edit   (CommunityRoleEditRequest)   returns (CommunityRoleResponse);
+  rpc Delete (CommunityRoleDeleteRequest) returns (google.protobuf.Empty);
+  rpc List   (CommunityRoleListRequest)   returns (CommunityRoleListResponse);
+}
+
+message CommunityMemberRoleAddRequest {
+  RootContext context       = 1;
+  Uuid community_id         = 10;
+  Uuid community_role_id    = 11;
+  repeated Uuid user_ids    = 12;
+}
+
+message CommunityMemberRoleRemoveRequest {
+  RootContext context       = 1;
+  Uuid community_id         = 10;
+  Uuid community_role_id    = 11;
+  repeated Uuid user_ids    = 12;
+}
+
+service CommunityMemberRoleGrpcService {
+  rpc Add    (CommunityMemberRoleAddRequest)    returns (google.protobuf.Empty);
+  rpc Remove (CommunityMemberRoleRemoveRequest) returns (google.protobuf.Empty);
+}

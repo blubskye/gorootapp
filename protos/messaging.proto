@@ -1,0 +1,35 @@
+// Copyright 2026 blubskye — AGPL-3.0
+syntax = "proto3";
+package root.app.messaging;
+option go_package = "github.com/blubskye/gorootapp/internal/proto;rootproto";
+
+import "uuid.proto";
+import "google/protobuf/empty.proto";
+
+// AppPacketToHost is what ReceivePackets streams.
+message AppPacketToHost {
+  bytes packet = 1;
+}
+
+// AppRpcMessageToHost is what the SERVER sends on the BidiMessaging stream.
+// The `message` field contains a serialized event packet (e.g. MessagePacket).
+message AppRpcMessageToHost {
+  int64 sequence_number = 2;
+  root.Uuid community_id    = 4;
+  root.Uuid user_id         = 7;
+  int32 message_type    = 9;
+  bytes message         = 10;
+}
+
+// AppRpcMessageToClient is what the BOT sends on the BidiMessaging stream.
+// Used for heartbeats (message_type=0, empty message).
+message AppRpcMessageToClient {
+  int64 sequence_number = 2;
+  int32 message_type    = 8;
+  bytes message         = 9;
+}
+
+service AppMessageHostGrpcService {
+  rpc ReceivePackets (google.protobuf.Empty)       returns (stream AppPacketToHost);
+  rpc BidiMessaging  (stream AppRpcMessageToClient) returns (stream AppRpcMessageToHost);
+}

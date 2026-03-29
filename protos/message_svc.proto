@@ -1,0 +1,21 @@
+// Copyright 2026 blubskye — AGPL-3.0
+syntax = "proto3";
+package root.v2;
+option go_package = "github.com/blubskye/gorootapp/internal/proto;rootproto";
+
+import "message.proto";
+import "google/protobuf/empty.proto";
+
+service MessageGrpcService {
+  rpc Create              (root.MessageCreateRequest)              returns (root.MessageCreateResponse);
+  rpc Edit                (root.MessageEditRequest)                returns (root.MessageEditResponse);
+  rpc Delete              (root.MessageDeleteRequest)              returns (google.protobuf.Empty);
+  rpc Get                 (root.MessageGetRequest)                 returns (root.MessageGetResponse);
+  rpc List                (root.MessageListRequest)                returns (root.MessageListResponse);
+  rpc PinCreate           (root.MessagePinCreateRequest)           returns (google.protobuf.Empty);
+  rpc PinDelete           (root.MessagePinDeleteRequest)           returns (google.protobuf.Empty);
+  rpc PinList             (root.MessagePinListRequest)             returns (root.MessagePinListResponse);
+  rpc ReactionCreate      (root.MessageReactionCreateRequest)      returns (google.protobuf.Empty);
+  rpc ReactionDelete      (root.MessageReactionDeleteRequest)      returns (google.protobuf.Empty);
+  rpc SetTypingIndicator  (root.MessageSetTypingIndicatorRequest)  returns (google.protobuf.Empty);
+}

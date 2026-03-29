@@ -1,0 +1,94 @@
+// Copyright 2026 blubskye — AGPL-3.0
+syntax = "proto3";
+package root;
+option go_package = "github.com/blubskye/gorootapp/internal/proto;rootproto";
+
+import "uuid.proto";
+import "types.proto";
+import "google/protobuf/empty.proto";
+
+// Inbound packets
+message ChannelCreatedPacket {
+  int32  packet_type      = 1;
+  Uuid   community_id     = 3;
+  Uuid   id               = 4;
+  Uuid   channel_group_id = 5;
+  string name             = 6;
+  int32  channel_type     = 12;
+}
+
+message ChannelEditedPacket {
+  int32  packet_type      = 1;
+  Uuid   community_id     = 3;
+  Uuid   id               = 4;
+  Uuid   channel_group_id = 5;
+  string name             = 6;
+}
+
+message ChannelDeletedPacket {
+  int32 packet_type      = 1;
+  Uuid  community_id     = 3;
+  Uuid  id               = 4;
+  Uuid  channel_group_id = 5;
+}
+
+// Request / response types
+message ChannelCreateRequest {
+  RootContext context         = 1;
+  Uuid   community_id         = 10;
+  Uuid   channel_group_id     = 11;
+  string name                 = 12;
+  int32  channel_type         = 14;
+}
+
+message ChannelCreateResponse {
+  Uuid   community_id     = 4;
+  Uuid   channel_group_id = 5;
+  Uuid   id               = 6;
+  string name             = 7;
+  int32  channel_type     = 13;
+}
+
+message ChannelEditRequest {
+  RootContext context = 1;
+  Uuid   community_id = 10;
+  Uuid   id           = 11;
+  string name         = 12;
+}
+
+message ChannelDeleteRequest {
+  RootContext context = 1;
+  Uuid community_id   = 10;
+  Uuid id             = 11;
+}
+
+message ChannelGetRequest {
+  Uuid community_id = 10;
+  Uuid id           = 12;
+}
+
+message ChannelListRequest {
+  Uuid community_id    = 10;
+  Uuid channel_group_id = 11;
+}
+
+message ChannelResponse {
+  Uuid   community_id     = 10;
+  Uuid   channel_group_id = 11;
+  Uuid   id               = 12;
+  string name             = 13;
+  int32  channel_type     = 16;
+  float  position         = 17;
+}
+
+message ChannelListResponse {
+  repeated ChannelResponse channels = 10;
+}
+
+service ChannelGrpcService {
+  rpc Create (ChannelCreateRequest)  returns (ChannelCreateResponse);
+  rpc Edit   (ChannelEditRequest)    returns (ChannelResponse);
+  rpc Get    (ChannelGetRequest)     returns (ChannelResponse);
+  rpc List   (ChannelListRequest)    returns (ChannelListResponse);
+  rpc Delete (ChannelDeleteRequest)  returns (google.protobuf.Empty);
+}

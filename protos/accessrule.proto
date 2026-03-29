@@ -1,0 +1,70 @@
+// Copyright 2026 blubskye — AGPL-3.0
+syntax = "proto3";
+package root;
+option go_package = "github.com/blubskye/gorootapp/internal/proto;rootproto";
+
+import "uuid.proto";
+import "types.proto";
+import "google/protobuf/empty.proto";
+import "google/protobuf/wrappers.proto";
+
+// AccessRuleOverlay encodes permission flags as optional booleans.
+// Field numbers are not confirmed from extraction — verify against server if issues arise.
+message AccessRuleOverlay {
+  google.protobuf.BoolValue view                   = 1;
+  google.protobuf.BoolValue create_message         = 2;
+  google.protobuf.BoolValue delete_message_other   = 3;
+  google.protobuf.BoolValue view_message_history   = 4;
+  google.protobuf.BoolValue create_message_reaction = 5;
+  google.protobuf.BoolValue voice_talk             = 6;
+  google.protobuf.BoolValue voice_mute_other       = 7;
+  google.protobuf.BoolValue voice_deafen_other     = 8;
+  google.protobuf.BoolValue voice_kick             = 9;
+  google.protobuf.BoolValue manage_files           = 10;
+  google.protobuf.BoolValue manage_pinned_messages = 11;
+}
+
+message AccessRuleCreateRequest {
+  RootContext context                    = 1;
+  Uuid community_id                     = 10;
+  Uuid channel_or_channel_group_id      = 11;
+  Uuid role_or_member_id                = 12;
+  AccessRuleOverlay overlay             = 13;
+}
+
+message AccessRuleEditRequest {
+  RootContext context                    = 1;
+  Uuid community_id                     = 10;
+  Uuid channel_or_channel_group_id      = 11;
+  Uuid role_or_member_id                = 12;
+  AccessRuleOverlay overlay             = 13;
+}
+
+message AccessRuleDeleteRequest {
+  RootContext context               = 1;
+  Uuid community_id                 = 10;
+  Uuid channel_or_channel_group_id  = 11;
+  Uuid role_or_member_id            = 12;
+}
+
+message AccessRuleListByChannelOrChannelGroupRequest {
+  Uuid community_id                = 10;
+  Uuid channel_or_channel_group_id = 11;
+}
+
+message AccessRuleResponse {
+  Uuid              channel_or_channel_group_id = 4;
+  Uuid              role_or_member_id           = 5;
+  AccessRuleOverlay overlay                     = 6;
+}
+
+message AccessRuleListResponse {
+  repeated AccessRuleResponse access_rules = 10;
+}
+
+service AccessRuleGrpcService {
+  rpc Create                     (AccessRuleCreateRequest)                     returns (AccessRuleResponse);
+  rpc Edit                       (AccessRuleEditRequest)                       returns (AccessRuleResponse);
+  rpc Delete                     (AccessRuleDeleteRequest)                     returns (google.protobuf.Empty);
+  rpc ListByChannelOrChannelGroup (AccessRuleListByChannelOrChannelGroupRequest) returns (AccessRuleListResponse);
+}

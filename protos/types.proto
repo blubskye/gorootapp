@@ -1,0 +1,11 @@
+// Copyright 2026 blubskye — AGPL-3.0
+syntax = "proto3";
+package root;
+option go_package = "github.com/blubskye/gorootapp/internal/proto;rootproto";
+
+import "uuid.proto";
+
+// RootContext carries idempotency key for write operations.
+message RootContext {
+  Uuid command_id = 4;
+}

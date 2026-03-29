@@ -1,0 +1,54 @@
+// Copyright 2026 blubskye — AGPL-3.0
+syntax = "proto3";
+package root;
+option go_package = "github.com/blubskye/gorootapp/internal/proto;rootproto";
+
+import "uuid.proto";
+import "types.proto";
+import "google/protobuf/empty.proto";
+import "google/protobuf/wrappers.proto";
+
+message WebRtcUserDetachPacket {
+  int32 packet_type  = 1;
+  Uuid  community_id = 3;
+  Uuid  container_id = 4;
+  Uuid  user_id      = 5;
+  bool  is_kick      = 7;
+}
+
+message WebRtcSetMuteAndDeafenOtherRequest {
+  RootContext context = 1;
+  Uuid community_id   = 10;
+  Uuid container_id   = 11;
+  Uuid user_id        = 12;
+  google.protobuf.BoolValue is_muted    = 13;
+  google.protobuf.BoolValue is_deafened = 14;
+}
+
+message WebRtcKickRequest {
+  RootContext context = 1;
+  Uuid community_id   = 10;
+  Uuid container_id   = 11;
+  Uuid user_id        = 12;
+}
+
+message WebRtcListRequest {
+  Uuid community_id = 10;
+  Uuid container_id = 11;
+}
+
+message WebRtcUserInfoResponse {
+  Uuid user_id       = 4;
+  bool is_muted      = 6;
+  bool is_deafened   = 8;
+}
+
+message WebRtcListResponse {
+  repeated WebRtcUserInfoResponse members = 11;
+}
+
+service WebRtcGrpcService {
+  rpc SetMuteAndDeafenOther (WebRtcSetMuteAndDeafenOtherRequest) returns (google.protobuf.Empty);
+  rpc Kick                  (WebRtcKickRequest)                  returns (google.protobuf.Empty);
+  rpc List                  (WebRtcListRequest)                  returns (WebRtcListResponse);
+}

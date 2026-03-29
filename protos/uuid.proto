@@ -1,0 +1,11 @@
+// Copyright 2026 blubskye — AGPL-3.0
+syntax = "proto3";
+package root;
+option go_package = "github.com/blubskye/gorootapp/internal/proto;rootproto";
+
+// Uuid represents a Root platform GUID: 16 bytes stored as two big-endian uint64s.
+// Wire-compatible with all *Uuid types in the platform (they all use field 1+2, fixed64).
+message Uuid {
+  fixed64 high64 = 1;
+  fixed64 low64  = 2;
+}

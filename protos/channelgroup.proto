@@ -1,0 +1,81 @@
+// Copyright 2026 blubskye — AGPL-3.0
+syntax = "proto3";
+package root;
+option go_package = "github.com/blubskye/gorootapp/internal/proto;rootproto";
+
+import "uuid.proto";
+import "types.proto";
+import "google/protobuf/empty.proto";
+
+message ChannelGroupCreatedPacket {
+  int32  packet_type = 1;
+  Uuid   community_id = 3;
+  Uuid   id           = 4;
+  string name         = 5;
+}
+
+message ChannelGroupEditedPacket {
+  int32  packet_type = 1;
+  Uuid   community_id = 3;
+  Uuid   id           = 4;
+  string name         = 5;
+}
+
+message ChannelGroupDeletedPacket {
+  int32 packet_type  = 1;
+  Uuid  community_id = 3;
+  Uuid  id           = 4;
+}
+
+message ChannelGroupCreateRequest {
+  RootContext context = 1;
+  Uuid   community_id = 10;
+  string name         = 11;
+}
+
+message ChannelGroupCreateResponse {
+  Uuid   community_id = 4;
+  Uuid   id           = 5;
+  string name         = 6;
+}
+
+message ChannelGroupEditRequest {
+  RootContext context = 1;
+  Uuid   community_id = 10;
+  Uuid   id           = 11;
+  string name         = 12;
+}
+
+message ChannelGroupDeleteRequest {
+  RootContext context = 1;
+  Uuid community_id   = 10;
+  Uuid id             = 11;
+}
+
+message ChannelGroupGetRequest {
+  Uuid community_id = 10;
+  Uuid id           = 11;
+}
+
+message ChannelGroupResponse {
+  Uuid   community_id = 10;
+  Uuid   id           = 11;
+  string name         = 12;
+  float  position     = 13;
+}
+
+message ChannelGroupListRequest {
+  Uuid community_id = 10;
+}
+
+message ChannelGroupListResponse {
+  repeated ChannelGroupResponse channel_groups = 10;
+}
+
+service ChannelGroupGrpcService {
+  rpc Create (ChannelGroupCreateRequest)  returns (ChannelGroupCreateResponse);
+  rpc Edit   (ChannelGroupEditRequest)    returns (ChannelGroupResponse);
+  rpc Get    (ChannelGroupGetRequest)     returns (ChannelGroupResponse);
+  rpc List   (ChannelGroupListRequest)    returns (ChannelGroupListResponse);
+  rpc Delete (ChannelGroupDeleteRequest)  returns (google.protobuf.Empty);
+}

@@ -1,0 +1,164 @@
+// Copyright 2026 blubskye — AGPL-3.0
+syntax = "proto3";
+package root;
+option go_package = "github.com/blubskye/gorootapp/internal/proto;rootproto";
+
+import "uuid.proto";
+import "types.proto";
+import "google/protobuf/wrappers.proto";
+import "google/protobuf/timestamp.proto";
+
+// Inbound event packets
+
+message MessagePacket {
+  int32 packet_type   = 1;
+  Uuid  community_id  = 3;
+  Uuid  container_id  = 4;
+  Uuid  user_id       = 5;
+  Uuid  id            = 6;
+  google.protobuf.Timestamp deleted_at = 7;
+  google.protobuf.Timestamp edited_at  = 8;
+  google.protobuf.Timestamp pinned_at  = 9;
+  string message_content = 10;
+  int32  message_type    = 11;
+  repeated MessageUri    message_uris = 13;
+  repeated MessageReaction reactions  = 15;
+}
+
+message MessageDeletedPacket {
+  int32 packet_type  = 1;
+  Uuid  community_id = 3;
+  Uuid  container_id = 4;
+  Uuid  id           = 5;
+  google.protobuf.Timestamp deleted_at = 6;
+}
+
+message MessageReactionPacket {
+  int32  packet_type  = 1;
+  Uuid   community_id = 3;
+  Uuid   container_id = 4;
+  string shortcode    = 5;
+  Uuid   message_id   = 6;
+  Uuid   user_id      = 7;
+}
+
+message MessageSetTypingIndicatorPacket {
+  int32 packet_type  = 1;
+  Uuid  community_id = 3;
+  Uuid  container_id = 4;
+  Uuid  user_id      = 5;
+  bool  is_typing    = 6;
+  google.protobuf.Timestamp created_at = 7;
+}
+
+message MessageUri {
+  string uri        = 1;
+  bytes  attachment = 2;
+}
+
+message MessageReaction {
+  string shortcode = 10;
+  Uuid   user_id   = 11;
+}
+
+// Request / response types
+
+message MessageCreateRequest {
+  RootContext context      = 1;
+  Uuid container_id        = 10;
+  Uuid community_id        = 11;
+  google.protobuf.StringValue content = 12;
+  repeated string attachment_token_uris = 13;
+  repeated Uuid   parent_message_ids    = 14;
+  bool needs_parent_message_notification = 15;
+}
+
+message MessageCreateResponse {
+  Uuid id = 10;
+}
+
+message MessageEditRequest {
+  RootContext context  = 1;
+  Uuid container_id   = 10;
+  Uuid community_id   = 11;
+  Uuid id             = 12;
+  string content      = 13;
+}
+
+message MessageDeleteRequest {
+  RootContext context  = 1;
+  Uuid container_id   = 10;
+  Uuid community_id   = 11;
+  Uuid id             = 12;
+}
+
+message MessageGetRequest {
+  RootContext context  = 1;
+  Uuid container_id   = 10;
+  Uuid community_id   = 11;
+  Uuid id             = 12;
+}
+
+message MessageGetResponse {
+  MessagePacket message = 10;
+}
+
+message MessageListRequest {
+  Uuid container_id            = 10;
+  Uuid community_id            = 11;
+  int32 message_direction_take = 12;
+  google.protobuf.Timestamp date_at = 13;
+}
+
+message MessageListResponse {
+  repeated MessagePacket message = 5;
+}
+
+message MessageEditResponse {
+  MessagePacket message = 10;
+}
+
+message MessagePinCreateRequest {
+  RootContext context  = 1;
+  Uuid container_id   = 10;
+  Uuid community_id   = 11;
+  Uuid message_id     = 12;
+}
+
+message MessagePinDeleteRequest {
+  RootContext context  = 1;
+  Uuid container_id   = 10;
+  Uuid community_id   = 11;
+  Uuid message_id     = 12;
+}
+
+message MessagePinListRequest {
+  Uuid container_id = 10;
+  Uuid community_id = 11;
+}
+
+message MessagePinListResponse {
+  repeated MessagePacket message = 5;
+}
+
+message MessageReactionCreateRequest {
+  RootContext context  = 1;
+  Uuid container_id   = 10;
+  Uuid community_id   = 11;
+  Uuid message_id     = 12;
+  string shortcode    = 13;
+}
+
+message MessageReactionDeleteRequest {
+  RootContext context  = 1;
+  Uuid container_id   = 10;
+  Uuid community_id   = 11;
+  Uuid message_id     = 12;
+  string shortcode    = 13;
+}
+
+message MessageSetTypingIndicatorRequest {
+  Uuid container_id = 10;
+  Uuid community_id = 11;
+  bool is_typing    = 12;
+}
