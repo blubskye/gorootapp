@@ -64,6 +64,8 @@ message ChannelDeleteRequest {
 
 message ChannelGetRequest {
   Uuid community_id = 10;
+  // field 11 absent in extraction from @rootsdk/server-bot v0.17.0
+  reserved 11;
   Uuid id           = 12;
 }
 

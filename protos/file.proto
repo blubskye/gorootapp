@@ -55,9 +55,9 @@ message FileResponse {
   Uuid   id           = 10;
   string name         = 11;
   int64  length       = 12;
+  google.protobuf.Timestamp modified_at = 14;
   string mime_type    = 15;
   Uuid   container_id = 17;
-  google.protobuf.Timestamp modified_at = 14;
 }
 
 message FileListResponse {

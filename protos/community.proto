@@ -163,6 +163,8 @@ message CommunityRoleEditRequest {
   RootContext context = 1;
   Uuid   community_id = 10;
   Uuid   id           = 11;
+  // field 12 absent in extraction from @rootsdk/server-bot v0.17.0
+  reserved 12;
   string name         = 13;
   string color_hex    = 14;
 }
