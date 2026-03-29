@@ -1,0 +1,6 @@
+node_modules/
+*.js
+*.txt
+.claude/
+internal/proto/*.pb.go
+internal/proto/*_grpc.pb.go
