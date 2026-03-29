@@ -52,6 +52,7 @@ type Session struct {
 	conn      *grpc.ClientConn
 	stream    pb.AppMessageHostGrpcService_BidiMessagingClient
 	listening chan struct{}
+	wg        sync.WaitGroup
 	sequence  int64
 
 	// unexported service clients (populated by Open())
@@ -98,9 +99,9 @@ func (s *Session) callCtx() context.Context {
 // and fires a synthetic Connect event.
 func (s *Session) Open() error {
 	s.Lock()
-	defer s.Unlock()
 
 	if s.listening != nil {
+		s.Unlock()
 		return ErrAlreadyOpen
 	}
 
@@ -110,6 +111,7 @@ func (s *Session) Open() error {
 		grpc.WithPerRPCCredentials(tokenCreds{token: s.Token}),
 	)
 	if err != nil {
+		s.Unlock()
 		return fmt.Errorf("rootgo: dial %s: %w", s.GrpcAddr, err)
 	}
 	s.conn = conn
@@ -129,8 +131,9 @@ func (s *Session) Open() error {
 
 	// Open BidiMessaging stream
 	msgHostClient := pb.NewAppMessageHostGrpcServiceClient(conn)
-	stream, err := msgHostClient.BidiMessaging(context.Background())
+	stream, err := msgHostClient.BidiMessaging(s.callCtx())
 	if err != nil {
+		s.Unlock()
 		conn.Close()
 		return fmt.Errorf("rootgo: BidiMessaging: %w", err)
 	}
@@ -143,6 +146,7 @@ func (s *Session) Open() error {
 	}
 	ds, err := openDataStore(dbPath)
 	if err != nil {
+		s.Unlock()
 		conn.Close()
 		return fmt.Errorf("rootgo: datastore: %w", err)
 	}
@@ -159,15 +163,20 @@ func (s *Session) Open() error {
 	}
 
 	s.listening = make(chan struct{})
+	s.wg.Add(1)
 	go s.heartbeat()
 	go s.listen()
 
+	s.Unlock() // release before firing event so handlers can read session fields
 	s.handleEvent("Connect", &Connect{})
 	return nil
 }
 
 // loadInitialState fetches community members and roles to seed the State cache.
 func (s *Session) loadInitialState() error {
+	if s.State == nil {
+		return nil
+	}
 	u, err := uuidToProto(s.CommunityID)
 	if err != nil {
 		return err
@@ -196,17 +205,22 @@ func (s *Session) loadInitialState() error {
 // Close closes the event stream and gRPC connection, fires a Disconnect event.
 func (s *Session) Close() error {
 	s.Lock()
-	defer s.Unlock()
 
 	if s.listening == nil {
+		s.Unlock()
 		return ErrNotOpen
 	}
 
 	close(s.listening)
 	s.listening = nil
+	s.Unlock()         // release lock while waiting so heartbeat can exit cleanly
+	s.wg.Wait()        // wait for heartbeat to drain before CloseSend
+	s.Lock()
 
 	if s.stream != nil {
-		s.stream.CloseSend()
+		if err := s.stream.CloseSend(); err != nil {
+			s.log(LogWarning, "Close: CloseSend: %v", err)
+		}
 	}
 	if s.DataStore != nil {
 		s.DataStore.close()
@@ -215,18 +229,20 @@ func (s *Session) Close() error {
 		s.JobScheduler.stop()
 	}
 
-	var err error
+	var connErr error
 	if s.conn != nil {
-		err = s.conn.Close()
+		connErr = s.conn.Close()
 		s.conn = nil
 	}
 
+	s.Unlock() // release before firing event
 	s.handleEvent("Disconnect", &Disconnect{})
-	return err
+	return connErr
 }
 
 // heartbeat sends periodic pings on the BidiMessaging stream to keep it alive.
 func (s *Session) heartbeat() {
+	defer s.wg.Done()
 	ticker := time.NewTicker(30 * time.Second)
 	defer ticker.Stop()
 	for {
