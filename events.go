@@ -17,6 +17,8 @@
 
 package rootgo
 
+//go:generate go run tools/cmd/eventhandlers/main.go
+
 // ─── Message events ───────────────────────────────────────────────────────────
 
 type ChannelMessageCreate struct{ *Message }
