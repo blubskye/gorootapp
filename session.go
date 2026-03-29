@@ -18,9 +18,15 @@
 package rootgo
 
 import (
+	"context"
+	"fmt"
+	"os"
 	"sync"
+	"time"
 
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/credentials/insecure"
+	"google.golang.org/grpc/metadata"
 
 	pb "github.com/blubskye/gorootapp/internal/proto"
 )
@@ -73,4 +79,212 @@ func (s *Session) log(msgL int, format string, a ...interface{}) {
 		return
 	}
 	Logger(msgL, 0, format, a...)
+}
+
+// tokenCreds implements grpc.PerRPCCredentials using the bot token.
+type tokenCreds struct{ token string }
+
+func (t tokenCreds) GetRequestMetadata(_ context.Context, _ ...string) (map[string]string, error) {
+	return map[string]string{"authorization": t.token}, nil
+}
+func (t tokenCreds) RequireTransportSecurity() bool { return false }
+
+// callCtx returns a context with the bot token attached as gRPC metadata.
+func (s *Session) callCtx() context.Context {
+	return metadata.AppendToOutgoingContext(context.Background(), "authorization", s.Token)
+}
+
+// Open dials gRPC, starts the BidiMessaging event stream, loads initial state,
+// and fires a synthetic Connect event.
+func (s *Session) Open() error {
+	s.Lock()
+	defer s.Unlock()
+
+	if s.listening != nil {
+		return ErrAlreadyOpen
+	}
+
+	// Dial gRPC
+	conn, err := grpc.NewClient(s.GrpcAddr,
+		grpc.WithTransportCredentials(insecure.NewCredentials()),
+		grpc.WithPerRPCCredentials(tokenCreds{token: s.Token}),
+	)
+	if err != nil {
+		return fmt.Errorf("rootgo: dial %s: %w", s.GrpcAddr, err)
+	}
+	s.conn = conn
+
+	// Build service clients
+	s.msgClient = pb.NewMessageGrpcServiceClient(conn)
+	s.chanClient = pb.NewChannelGrpcServiceClient(conn)
+	s.chanGroupClient = pb.NewChannelGroupGrpcServiceClient(conn)
+	s.communityClient = pb.NewCommunityGrpcServiceClient(conn)
+	s.memberClient = pb.NewCommunityMemberGrpcServiceClient(conn)
+	s.banClient = pb.NewCommunityMemberBanGrpcServiceClient(conn)
+	s.roleClient = pb.NewCommunityRoleGrpcServiceClient(conn)
+	s.memberRoleClient = pb.NewCommunityMemberRoleGrpcServiceClient(conn)
+	s.accessRuleClient = pb.NewAccessRuleGrpcServiceClient(conn)
+	s.fileClient = pb.NewFileGrpcServiceClient(conn)
+	s.webRtcClient = pb.NewWebRtcGrpcServiceClient(conn)
+
+	// Open BidiMessaging stream
+	msgHostClient := pb.NewAppMessageHostGrpcServiceClient(conn)
+	stream, err := msgHostClient.BidiMessaging(context.Background())
+	if err != nil {
+		conn.Close()
+		return fmt.Errorf("rootgo: BidiMessaging: %w", err)
+	}
+	s.stream = stream
+
+	// Initialize DataStore
+	dbPath := os.Getenv("DATABASE_CONFIG")
+	if dbPath == "" {
+		dbPath = "./rootgo.db"
+	}
+	ds, err := openDataStore(dbPath)
+	if err != nil {
+		conn.Close()
+		return fmt.Errorf("rootgo: datastore: %w", err)
+	}
+	s.DataStore = ds
+
+	// Initialize JobScheduler
+	s.JobScheduler = newJobScheduler(s)
+
+	// Load initial state
+	if s.StateEnabled && s.CommunityID != "" {
+		if err := s.loadInitialState(); err != nil {
+			s.log(LogWarning, "loadInitialState: %v", err)
+		}
+	}
+
+	s.listening = make(chan struct{})
+	go s.heartbeat()
+	go s.listen()
+
+	s.handleEvent("Connect", &Connect{})
+	return nil
+}
+
+// loadInitialState fetches community members and roles to seed the State cache.
+func (s *Session) loadInitialState() error {
+	u, err := uuidToProto(s.CommunityID)
+	if err != nil {
+		return err
+	}
+	resp, err := s.communityClient.GetExtended(s.callCtx(), &pb.CommunityGetExtendedRequest{CommunityId: u})
+	if err != nil {
+		return wrapGRPCError(err)
+	}
+	s.State.Lock()
+	defer s.State.Unlock()
+	s.State.Community = &Community{
+		ID:   uuidFromProto(resp.Id),
+		Name: resp.Name,
+	}
+	for _, m := range resp.CommunityMembers {
+		mem := memberExtFromProto(s.CommunityID, m)
+		s.State.Members[mem.UserID] = mem
+	}
+	for _, r := range resp.CommunityRoles {
+		role := roleFromProto(s.CommunityID, r)
+		s.State.Roles[role.ID] = role
+	}
+	return nil
+}
+
+// Close closes the event stream and gRPC connection, fires a Disconnect event.
+func (s *Session) Close() error {
+	s.Lock()
+	defer s.Unlock()
+
+	if s.listening == nil {
+		return ErrNotOpen
+	}
+
+	close(s.listening)
+	s.listening = nil
+
+	if s.stream != nil {
+		s.stream.CloseSend()
+	}
+	if s.DataStore != nil {
+		s.DataStore.close()
+	}
+	if s.JobScheduler != nil {
+		s.JobScheduler.stop()
+	}
+
+	var err error
+	if s.conn != nil {
+		err = s.conn.Close()
+		s.conn = nil
+	}
+
+	s.handleEvent("Disconnect", &Disconnect{})
+	return err
+}
+
+// heartbeat sends periodic pings on the BidiMessaging stream to keep it alive.
+func (s *Session) heartbeat() {
+	ticker := time.NewTicker(30 * time.Second)
+	defer ticker.Stop()
+	for {
+		select {
+		case <-s.listening:
+			return
+		case <-ticker.C:
+			s.Lock()
+			seq := s.sequence
+			s.sequence++
+			stream := s.stream
+			s.Unlock()
+			if stream == nil {
+				return
+			}
+			msg := &pb.AppRpcMessageToClient{
+				SequenceNumber: seq,
+				MessageType:    0, // heartbeat
+			}
+			if err := stream.Send(msg); err != nil {
+				s.log(LogWarning, "heartbeat send: %v", err)
+				return
+			}
+		}
+	}
+}
+
+// listen is added in Task 11 — stub so package compiles.
+func (s *Session) listen() {
+	// TODO: implemented in Task 11
+	<-s.listening
+}
+
+// memberExtFromProto converts a proto CommunityMemberExtendedResponse to CommunityMember.
+// Stub helper — state.go (Task 14) will use a richer version.
+func memberExtFromProto(communityID string, m *pb.CommunityMemberExtendedResponse) *CommunityMember {
+	mem := &CommunityMember{
+		UserID:      uuidFromProto(m.UserId),
+		CommunityID: communityID,
+		Nickname:    m.Nickname,
+	}
+	for _, rid := range m.CommunityRoleIds {
+		mem.RoleIDs = append(mem.RoleIDs, uuidFromProto(rid))
+	}
+	if m.SubscribedAt != nil {
+		mem.JoinedAt = m.SubscribedAt.AsTime()
+	}
+	return mem
+}
+
+// roleFromProto converts a proto CommunityRoleResponse to Role.
+// Stub helper — state.go (Task 14) will use a richer version.
+func roleFromProto(communityID string, r *pb.CommunityRoleResponse) *Role {
+	return &Role{
+		ID:          uuidFromProto(r.Id),
+		CommunityID: communityID,
+		Name:        r.Name,
+		ColorHex:    r.ColorHex,
+		Position:    r.Position,
+	}
 }

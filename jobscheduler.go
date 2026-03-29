@@ -20,3 +20,13 @@ package rootgo
 // JobScheduler schedules periodic and one-time jobs.
 // Stub — expanded in Task 16.
 type JobScheduler struct{}
+
+// newJobScheduler creates a new JobScheduler bound to the given session.
+// Stub — expanded in Task 16.
+func newJobScheduler(s *Session) *JobScheduler {
+	return &JobScheduler{}
+}
+
+// stop shuts down the scheduler and cancels pending jobs.
+// Stub — expanded in Task 16.
+func (js *JobScheduler) stop() {}

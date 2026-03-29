@@ -20,3 +20,13 @@ package rootgo
 // DataStore is a SQLite-backed key-value store.
 // Stub — expanded in Task 15.
 type DataStore struct{}
+
+// openDataStore opens or creates the SQLite database at path.
+// Stub — expanded in Task 15.
+func openDataStore(path string) (*DataStore, error) {
+	return &DataStore{}, nil
+}
+
+// close closes the DataStore.
+// Stub — expanded in Task 15.
+func (ds *DataStore) close() {}

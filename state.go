@@ -17,13 +17,25 @@
 
 package rootgo
 
+import "sync"
+
 // State is the in-memory cache of community state populated from events.
 // Stub — expanded in Task 14.
-type State struct{}
+type State struct {
+	sync.RWMutex
+	Community *Community
+	Members   map[string]*CommunityMember
+	Roles     map[string]*Role
+	Channels  map[string]*Channel
+}
 
 // NewState creates a new empty State cache.
 func NewState() *State {
-	return &State{}
+	return &State{
+		Members:  make(map[string]*CommunityMember),
+		Roles:    make(map[string]*Role),
+		Channels: make(map[string]*Channel),
+	}
 }
 
 // onEvent is called by handleEvent to update the state cache.
