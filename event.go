@@ -17,6 +17,114 @@
 
 package rootgo
 
-// eventHandlerInstance holds a registered event handler function and its metadata.
-// Stub — expanded in Task 8.
-type eventHandlerInstance struct{}
+import "sync"
+
+// EventHandler is the interface all generated event handlers implement.
+type EventHandler interface {
+	Type() string
+	Handle(*Session, interface{})
+	New() interface{}
+}
+
+type eventHandlerInstance struct {
+	eventHandler EventHandler
+	once         bool
+	lock         sync.Mutex
+	removed      bool
+}
+
+func (s *Session) addEventHandler(eh EventHandler, once bool) func() {
+	s.handlersMu.Lock()
+	defer s.handlersMu.Unlock()
+
+	if s.handlers == nil {
+		s.handlers = make(map[string][]*eventHandlerInstance)
+	}
+	if s.onceHandlers == nil {
+		s.onceHandlers = make(map[string][]*eventHandlerInstance)
+	}
+
+	ehi := &eventHandlerInstance{eventHandler: eh, once: once}
+	if once {
+		s.onceHandlers[eh.Type()] = append(s.onceHandlers[eh.Type()], ehi)
+	} else {
+		s.handlers[eh.Type()] = append(s.handlers[eh.Type()], ehi)
+	}
+	return func() {
+		ehi.lock.Lock()
+		ehi.removed = true
+		ehi.lock.Unlock()
+		s.removeEventHandlerInstance(eh.Type(), ehi)
+	}
+}
+
+func (s *Session) removeEventHandlerInstance(t string, ehi *eventHandlerInstance) {
+	s.handlersMu.Lock()
+	defer s.handlersMu.Unlock()
+	handlers := s.handlers[t]
+	for i, h := range handlers {
+		if h == ehi {
+			s.handlers[t] = append(handlers[:i], handlers[i+1:]...)
+			return
+		}
+	}
+}
+
+// AddHandler registers a handler function. Returns a deregister function.
+// The handler must be a func(*Session, *EventType) matching a known event type.
+func (s *Session) AddHandler(handler interface{}) func() {
+	eh := handlerForInterface(handler)
+	if eh == nil {
+		s.log(LogError, "AddHandler: unknown handler type %T", handler)
+		return func() {}
+	}
+	return s.addEventHandler(eh, false)
+}
+
+// AddHandlerOnce registers a one-shot handler that fires once then removes itself.
+func (s *Session) AddHandlerOnce(handler interface{}) func() {
+	eh := handlerForInterface(handler)
+	if eh == nil {
+		s.log(LogError, "AddHandlerOnce: unknown handler type %T", handler)
+		return func() {}
+	}
+	return s.addEventHandler(eh, true)
+}
+
+// handle dispatches an event to all registered handlers of the matching type.
+func (s *Session) handle(t string, i interface{}) {
+	s.handlersMu.RLock()
+	defer s.handlersMu.RUnlock()
+
+	dispatch := func(ehi *eventHandlerInstance) {
+		ehi.lock.Lock()
+		if ehi.removed {
+			ehi.lock.Unlock()
+			return
+		}
+		ehi.lock.Unlock()
+		if s.SyncEvents {
+			ehi.eventHandler.Handle(s, i)
+		} else {
+			go ehi.eventHandler.Handle(s, i)
+		}
+	}
+
+	for _, h := range s.handlers[t] {
+		dispatch(h)
+	}
+	once := s.onceHandlers[t]
+	s.onceHandlers[t] = nil
+	for _, h := range once {
+		dispatch(h)
+	}
+}
+
+// handleEvent takes an event type string and value, updates state, then dispatches.
+func (s *Session) handleEvent(t string, i interface{}) {
+	// Update state if enabled
+	if s.StateEnabled && s.State != nil {
+		s.State.onEvent(t, i)
+	}
+	s.handle(t, i)
+}
