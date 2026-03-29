@@ -62,12 +62,39 @@ func TestUUIDRoundTrip(t *testing.T) {
 }
 
 func TestUUIDToTime(t *testing.T) {
-	// "ACTAwpQAgAuAAAAAAAAAAQ" — verify it returns a time after ROOT_EPOCH
+	// "ACTAwpQAgAuAAAAAAAAAAQ" — high64 = 0x0024C0C29400800B
+	// offsetMs = 0x0024C0C29400800B >> 16 = 157852800000 ms
+	// totalMs = 1577836800000 + 157852800000 = 1735689600000 ms = 2025-01-01T00:00:00Z
 	id := "ACTAwpQAgAuAAAAAAAAAAQ"
 	ts := uuidToTime(id)
-	epoch := time.Date(2020, 1, 1, 0, 0, 0, 0, time.UTC)
-	if !ts.After(epoch) {
-		t.Errorf("expected time after 2020-01-01, got %v", ts)
+	want := time.Date(2025, 1, 1, 0, 0, 0, 0, time.UTC)
+	if !ts.Equal(want) {
+		t.Errorf("uuidToTime: got %v, want %v", ts, want)
+	}
+}
+
+func TestUUIDDecodeErrors(t *testing.T) {
+	cases := []struct {
+		name  string
+		input string
+	}{
+		{"too short", "tooshort"},
+		{"too long", "AAAAAAAAAAAAAAAAAAAAAAA"},  // 23 chars
+		{"invalid base64 char", "AAAAAAAAAAAAAAAAAAAAA!"},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			_, _, err := uuidDecode(c.input)
+			if err == nil {
+				t.Errorf("uuidDecode(%q): expected error, got nil", c.input)
+			}
+		})
+	}
+}
+
+func TestUUIDFromProtoNil(t *testing.T) {
+	if got := uuidFromProto(nil); got != "" {
+		t.Errorf("uuidFromProto(nil): got %q, want empty string", got)
 	}
 }
 
