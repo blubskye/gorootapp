@@ -27,6 +27,8 @@ import (
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
 	"google.golang.org/grpc/metadata"
+	"google.golang.org/protobuf/encoding/protowire"
+	"google.golang.org/protobuf/proto"
 
 	pb "github.com/blubskye/gorootapp/internal/proto"
 )
@@ -165,6 +167,7 @@ func (s *Session) Open() error {
 	s.listening = make(chan struct{})
 	s.wg.Add(1)
 	go s.heartbeat()
+	s.wg.Add(1)
 	go s.listen()
 
 	s.Unlock() // release before firing event so handlers can read session fields
@@ -270,10 +273,375 @@ func (s *Session) heartbeat() {
 	}
 }
 
-// listen is added in Task 11 — stub so package compiles.
+// listen reads from the BidiMessaging stream and dispatches decoded events.
 func (s *Session) listen() {
-	// TODO: implemented in Task 11
-	<-s.listening
+	defer s.wg.Done()
+	for {
+		select {
+		case <-s.listening:
+			return
+		default:
+		}
+
+		msg, err := s.stream.Recv()
+		if err != nil {
+			select {
+			case <-s.listening:
+				return
+			default:
+				s.log(LogWarning, "listen: stream recv: %v", err)
+				return
+			}
+		}
+
+		if err := s.decodePacket(msg.Message); err != nil {
+			s.log(LogDebug, "decodePacket: %v", err)
+		}
+	}
+}
+
+// readPacketType reads the packet_type field (field 1, varint) from raw proto bytes.
+func readPacketType(data []byte) (int32, bool) {
+	for len(data) > 0 {
+		num, typ, n := protowire.ConsumeField(data)
+		if n < 0 {
+			return 0, false
+		}
+		if num == 1 && typ == protowire.VarintType {
+			val, _ := protowire.ConsumeVarint(data[protowire.SizeTag(1):])
+			return int32(val), true
+		}
+		data = data[n:]
+	}
+	return 0, false
+}
+
+// decodePacket decodes a raw event packet and dispatches the appropriate event.
+func (s *Session) decodePacket(data []byte) error {
+	if len(data) == 0 {
+		return nil
+	}
+	pt, ok := readPacketType(data)
+	if !ok {
+		return fmt.Errorf("no packet_type in %d bytes", len(data))
+	}
+
+	switch pt {
+	case packetTypeChannelMessageCreated:
+		var p pb.MessagePacket
+		if err := proto.Unmarshal(data, &p); err != nil {
+			return err
+		}
+		msg := messageFromPacket(&p)
+		s.handleEvent("ChannelMessageCreate", &ChannelMessageCreate{msg})
+
+	case packetTypeChannelMessageEdited:
+		var p pb.MessagePacket
+		if err := proto.Unmarshal(data, &p); err != nil {
+			return err
+		}
+		msg := messageFromPacket(&p)
+		var before *Message
+		if s.StateEnabled && s.State != nil {
+			before, _ = s.State.Message(msg.ID)
+		}
+		s.handleEvent("ChannelMessageUpdate", &ChannelMessageUpdate{Message: msg, BeforeUpdate: before})
+
+	case packetTypeChannelMessageDeleted:
+		var p pb.MessageDeletedPacket
+		if err := proto.Unmarshal(data, &p); err != nil {
+			return err
+		}
+		s.handleEvent("ChannelMessageDelete", &ChannelMessageDelete{
+			ID:          uuidFromProto(p.Id),
+			ChannelID:   uuidFromProto(p.ContainerId),
+			CommunityID: uuidFromProto(p.CommunityId),
+		})
+
+	case packetTypeChannelMessageReactionAdd:
+		var p pb.MessageReactionPacket
+		if err := proto.Unmarshal(data, &p); err != nil {
+			return err
+		}
+		s.handleEvent("ChannelMessageReactionAdd", &ChannelMessageReactionAdd{
+			ChannelID:   uuidFromProto(p.ContainerId),
+			MessageID:   uuidFromProto(p.MessageId),
+			UserID:      uuidFromProto(p.UserId),
+			Shortcode:   p.Shortcode,
+			CommunityID: uuidFromProto(p.CommunityId),
+		})
+
+	case packetTypeChannelMessageReactionDel:
+		var p pb.MessageReactionPacket
+		if err := proto.Unmarshal(data, &p); err != nil {
+			return err
+		}
+		s.handleEvent("ChannelMessageReactionRemove", &ChannelMessageReactionRemove{
+			ChannelID:   uuidFromProto(p.ContainerId),
+			MessageID:   uuidFromProto(p.MessageId),
+			UserID:      uuidFromProto(p.UserId),
+			Shortcode:   p.Shortcode,
+			CommunityID: uuidFromProto(p.CommunityId),
+		})
+
+	case packetTypeChannelMessagePinCreated:
+		var p pb.MessagePacket
+		if err := proto.Unmarshal(data, &p); err != nil {
+			return err
+		}
+		s.handleEvent("ChannelMessagePinCreate", &ChannelMessagePinCreate{
+			ChannelID:   uuidFromProto(p.ContainerId),
+			MessageID:   uuidFromProto(p.Id),
+			CommunityID: uuidFromProto(p.CommunityId),
+		})
+
+	case packetTypeChannelMessagePinDeleted:
+		var p pb.MessagePacket
+		if err := proto.Unmarshal(data, &p); err != nil {
+			return err
+		}
+		s.handleEvent("ChannelMessagePinDelete", &ChannelMessagePinDelete{
+			ChannelID:   uuidFromProto(p.ContainerId),
+			MessageID:   uuidFromProto(p.Id),
+			CommunityID: uuidFromProto(p.CommunityId),
+		})
+
+	case packetTypeChannelMessageTyping:
+		var p pb.MessageSetTypingIndicatorPacket
+		if err := proto.Unmarshal(data, &p); err != nil {
+			return err
+		}
+		if p.IsTyping {
+			s.handleEvent("TypingStart", &TypingStart{
+				ChannelID:   uuidFromProto(p.ContainerId),
+				UserID:      uuidFromProto(p.UserId),
+				CommunityID: uuidFromProto(p.CommunityId),
+			})
+		}
+
+	case packetTypeChannelCreated:
+		var p pb.ChannelCreatedPacket
+		if err := proto.Unmarshal(data, &p); err != nil {
+			return err
+		}
+		ch := &Channel{
+			ID:          uuidFromProto(p.Id),
+			CommunityID: uuidFromProto(p.CommunityId),
+			GroupID:     uuidFromProto(p.ChannelGroupId),
+			Name:        p.Name,
+			Type:        ChannelType(p.ChannelType),
+		}
+		s.handleEvent("ChannelCreate", &ChannelCreate{ch})
+
+	case packetTypeChannelEdited:
+		var p pb.ChannelEditedPacket
+		if err := proto.Unmarshal(data, &p); err != nil {
+			return err
+		}
+		ch := &Channel{
+			ID:          uuidFromProto(p.Id),
+			CommunityID: uuidFromProto(p.CommunityId),
+			GroupID:     uuidFromProto(p.ChannelGroupId),
+			Name:        p.Name,
+		}
+		s.handleEvent("ChannelUpdate", &ChannelUpdate{Channel: ch})
+
+	case packetTypeChannelDeleted:
+		var p pb.ChannelDeletedPacket
+		if err := proto.Unmarshal(data, &p); err != nil {
+			return err
+		}
+		ch := &Channel{
+			ID:          uuidFromProto(p.Id),
+			CommunityID: uuidFromProto(p.CommunityId),
+			GroupID:     uuidFromProto(p.ChannelGroupId),
+		}
+		s.handleEvent("ChannelDelete", &ChannelDelete{ch})
+
+	case packetTypeChannelGroupCreated:
+		var p pb.ChannelGroupCreatedPacket
+		if err := proto.Unmarshal(data, &p); err != nil {
+			return err
+		}
+		g := &ChannelGroup{ID: uuidFromProto(p.Id), CommunityID: uuidFromProto(p.CommunityId), Name: p.Name}
+		s.handleEvent("ChannelGroupCreate", &ChannelGroupCreate{g})
+
+	case packetTypeChannelGroupEdited:
+		var p pb.ChannelGroupEditedPacket
+		if err := proto.Unmarshal(data, &p); err != nil {
+			return err
+		}
+		g := &ChannelGroup{ID: uuidFromProto(p.Id), CommunityID: uuidFromProto(p.CommunityId), Name: p.Name}
+		s.handleEvent("ChannelGroupUpdate", &ChannelGroupUpdate{g})
+
+	case packetTypeChannelGroupDeleted:
+		var p pb.ChannelGroupDeletedPacket
+		if err := proto.Unmarshal(data, &p); err != nil {
+			return err
+		}
+		g := &ChannelGroup{ID: uuidFromProto(p.Id), CommunityID: uuidFromProto(p.CommunityId)}
+		s.handleEvent("ChannelGroupDelete", &ChannelGroupDelete{g})
+
+	case packetTypeCommunityMemberAttach:
+		var p pb.CommunityMemberAttachPacket
+		if err := proto.Unmarshal(data, &p); err != nil {
+			return err
+		}
+		s.handleEvent("CommunityMemberAdd", &CommunityMemberAdd{
+			UserID:      uuidFromProto(p.UserId),
+			CommunityID: uuidFromProto(p.CommunityId),
+		})
+
+	case packetTypeCommunityMemberDetach:
+		var p pb.CommunityMemberAttachPacket
+		if err := proto.Unmarshal(data, &p); err != nil {
+			return err
+		}
+		s.handleEvent("CommunityMemberRemove", &CommunityMemberRemove{
+			UserID:      uuidFromProto(p.UserId),
+			CommunityID: uuidFromProto(p.CommunityId),
+		})
+
+	case packetTypeCommunityMemberBanCreated:
+		var p pb.CommunityMemberBanCreatedPacket
+		if err := proto.Unmarshal(data, &p); err != nil {
+			return err
+		}
+		s.handleEvent("CommunityMemberBanAdd", &CommunityMemberBanAdd{
+			UserID:      uuidFromProto(p.UserId),
+			CommunityID: uuidFromProto(p.CommunityId),
+		})
+
+	case packetTypeCommunityMemberBanDeleted:
+		var p pb.CommunityMemberBanCreatedPacket
+		if err := proto.Unmarshal(data, &p); err != nil {
+			return err
+		}
+		s.handleEvent("CommunityMemberBanRemove", &CommunityMemberBanRemove{
+			UserID:      uuidFromProto(p.UserId),
+			CommunityID: uuidFromProto(p.CommunityId),
+		})
+
+	case packetTypeCommunityMemberRoleAdded:
+		var p pb.CommunityMemberRoleCreatedPacket
+		if err := proto.Unmarshal(data, &p); err != nil {
+			return err
+		}
+		roleID := uuidFromProto(p.CommunityRoleId)
+		commID := uuidFromProto(p.CommunityId)
+		for _, uid := range p.UserIds {
+			s.handleEvent("CommunityMemberRoleAdd", &CommunityMemberRoleAdd{
+				UserID:      uuidFromProto(uid),
+				CommunityID: commID,
+				RoleID:      roleID,
+			})
+		}
+
+	case packetTypeCommunityMemberRoleRemoved:
+		var p pb.CommunityMemberRoleDeletedPacket
+		if err := proto.Unmarshal(data, &p); err != nil {
+			return err
+		}
+		roleID := uuidFromProto(p.CommunityRoleId)
+		commID := uuidFromProto(p.CommunityId)
+		for _, uid := range p.UserIds {
+			s.handleEvent("CommunityMemberRoleRemove", &CommunityMemberRoleRemove{
+				UserID:      uuidFromProto(uid),
+				CommunityID: commID,
+				RoleID:      roleID,
+			})
+		}
+
+	case packetTypeChannelFileCreated:
+		var p pb.FileCreatedPacket
+		if err := proto.Unmarshal(data, &p); err != nil {
+			return err
+		}
+		f := &ChannelFile{
+			ID:          uuidFromProto(p.Id),
+			ChannelID:   uuidFromProto(p.ContainerId),
+			CommunityID: uuidFromProto(p.CommunityId),
+			Name:        p.Name,
+			MimeType:    p.MimeType,
+			Size:        p.Length,
+		}
+		if p.ModifiedAt != nil {
+			f.ModifiedAt = p.ModifiedAt.AsTime()
+		}
+		s.handleEvent("ChannelFileCreate", &ChannelFileCreate{f})
+
+	case packetTypeChannelFileEdited:
+		var p pb.FileEditedPacket
+		if err := proto.Unmarshal(data, &p); err != nil {
+			return err
+		}
+		f := &ChannelFile{
+			ID:          uuidFromProto(p.Id),
+			ChannelID:   uuidFromProto(p.ContainerId),
+			CommunityID: uuidFromProto(p.CommunityId),
+			Name:        p.Name,
+		}
+		s.handleEvent("ChannelFileUpdate", &ChannelFileUpdate{f})
+
+	case packetTypeChannelFileDeleted:
+		var p pb.FileDeletedPacket
+		if err := proto.Unmarshal(data, &p); err != nil {
+			return err
+		}
+		s.handleEvent("ChannelFileDelete", &ChannelFileDelete{
+			FileID:    uuidFromProto(p.Id),
+			ChannelID: uuidFromProto(p.ContainerId),
+		})
+
+	case packetTypeWebRtcUserDetach:
+		var p pb.WebRtcUserDetachPacket
+		if err := proto.Unmarshal(data, &p); err != nil {
+			return err
+		}
+		s.handleEvent("VoiceStateUpdate", &VoiceStateUpdate{&VoiceState{
+			UserID:    uuidFromProto(p.UserId),
+			ChannelID: uuidFromProto(p.ContainerId),
+		}})
+
+	default:
+		s.log(LogDebug, "unhandled packet_type %d (%d bytes)", pt, len(data))
+	}
+	return nil
+}
+
+// messageFromPacket converts a proto MessagePacket to a public Message.
+func messageFromPacket(p *pb.MessagePacket) *Message {
+	m := &Message{
+		ID:          uuidFromProto(p.Id),
+		ChannelID:   uuidFromProto(p.ContainerId),
+		CommunityID: uuidFromProto(p.CommunityId),
+		UserID:      uuidFromProto(p.UserId),
+		Content:     p.MessageContent,
+		Type:        MessageType(p.MessageType),
+	}
+	m.CreatedAt = uuidToTime(m.ID)
+	if p.EditedAt != nil {
+		t := p.EditedAt.AsTime()
+		m.EditedAt = &t
+	}
+	if p.DeletedAt != nil {
+		t := p.DeletedAt.AsTime()
+		m.DeletedAt = &t
+	}
+	if p.PinnedAt != nil {
+		t := p.PinnedAt.AsTime()
+		m.PinnedAt = &t
+	}
+	for _, u := range p.MessageUris {
+		m.URIs = append(m.URIs, MessageURI{URI: u.Uri})
+	}
+	for _, r := range p.Reactions {
+		m.Reactions = append(m.Reactions, MessageReaction{
+			Shortcode: r.Shortcode,
+			UserID:    uuidFromProto(r.UserId),
+		})
+	}
+	return m
 }
 
 // memberExtFromProto converts a proto CommunityMemberExtendedResponse to CommunityMember.

@@ -41,3 +41,9 @@ func NewState() *State {
 // onEvent is called by handleEvent to update the state cache.
 // Stub — expanded in Task 14.
 func (st *State) onEvent(t string, i interface{}) {}
+
+// Message looks up a cached message by ID. Returns nil, false if not found.
+// Stub — expanded in Task 14.
+func (st *State) Message(id string) (*Message, bool) {
+	return nil, false
+}
