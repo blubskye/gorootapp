@@ -54,7 +54,10 @@ var (
 	ErrStateNotFound = errors.New("rootgo: item not found in state")
 )
 
-// wrapGRPCError converts a gRPC error into a *RootError where possible.
+// wrapGRPCError converts a gRPC transport error into a *RootError.
+// Root uses custom error codes in proto response bodies rather than gRPC status codes,
+// so all transport errors are classified as ErrCodeServerError. The original gRPC
+// status is preserved in GRPCStatus for callers who need additional detail.
 func wrapGRPCError(err error) error {
 	if err == nil {
 		return nil

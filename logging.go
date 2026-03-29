@@ -34,6 +34,11 @@ const (
 var Logger func(msgL, caller int, format string, a ...interface{}) = defaultLogger
 
 func defaultLogger(msgL, caller int, format string, a ...interface{}) {
-	prefix := [...]string{"ERROR", "WARN ", "INFO ", "DEBUG"}[msgL]
+	var prefix string
+	if msgL >= 0 && msgL <= LogDebug {
+		prefix = [...]string{"ERROR", "WARN ", "INFO ", "DEBUG"}[msgL]
+	} else {
+		prefix = "???  "
+	}
 	log.Printf("[rootgo][%s] %s", prefix, fmt.Sprintf(format, a...))
 }
