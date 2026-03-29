@@ -28,7 +28,6 @@ type EventHandler interface {
 
 type eventHandlerInstance struct {
 	eventHandler EventHandler
-	once         bool
 	lock         sync.Mutex
 	removed      bool
 }
@@ -44,7 +43,7 @@ func (s *Session) addEventHandler(eh EventHandler, once bool) func() {
 		s.onceHandlers = make(map[string][]*eventHandlerInstance)
 	}
 
-	ehi := &eventHandlerInstance{eventHandler: eh, once: once}
+	ehi := &eventHandlerInstance{eventHandler: eh}
 	if once {
 		s.onceHandlers[eh.Type()] = append(s.onceHandlers[eh.Type()], ehi)
 	} else {
@@ -61,10 +60,15 @@ func (s *Session) addEventHandler(eh EventHandler, once bool) func() {
 func (s *Session) removeEventHandlerInstance(t string, ehi *eventHandlerInstance) {
 	s.handlersMu.Lock()
 	defer s.handlersMu.Unlock()
-	handlers := s.handlers[t]
-	for i, h := range handlers {
+	for i, h := range s.handlers[t] {
 		if h == ehi {
-			s.handlers[t] = append(handlers[:i], handlers[i+1:]...)
+			s.handlers[t] = append(s.handlers[t][:i], s.handlers[t][i+1:]...)
+			return
+		}
+	}
+	for i, h := range s.onceHandlers[t] {
+		if h == ehi {
+			s.onceHandlers[t] = append(s.onceHandlers[t][:i], s.onceHandlers[t][i+1:]...)
 			return
 		}
 	}
@@ -94,7 +98,6 @@ func (s *Session) AddHandlerOnce(handler interface{}) func() {
 // handle dispatches an event to all registered handlers of the matching type.
 func (s *Session) handle(t string, i interface{}) {
 	s.handlersMu.RLock()
-	defer s.handlersMu.RUnlock()
 
 	dispatch := func(ehi *eventHandlerInstance) {
 		ehi.lock.Lock()
@@ -113,8 +116,15 @@ func (s *Session) handle(t string, i interface{}) {
 	for _, h := range s.handlers[t] {
 		dispatch(h)
 	}
+
+	// Snapshot and clear once-handlers under write lock to avoid data race.
+	// Lock promotion is not supported, so we release RLock first.
+	s.handlersMu.RUnlock()
+	s.handlersMu.Lock()
 	once := s.onceHandlers[t]
 	s.onceHandlers[t] = nil
+	s.handlersMu.Unlock()
+
 	for _, h := range once {
 		dispatch(h)
 	}
