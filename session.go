@@ -450,8 +450,7 @@ func (s *Session) decodePacket(data []byte) error {
 		}
 		var beforeCh *Channel
 		if s.StateEnabled && s.State != nil {
-			// BeforeUpdate will be populated once state.go implements Channel lookup
-			_ = beforeCh
+			beforeCh, _ = s.State.Channel(ch.ID)
 		}
 		s.handleEvent("ChannelUpdate", &ChannelUpdate{Channel: ch, BeforeUpdate: beforeCh})
 
