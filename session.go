@@ -42,6 +42,9 @@ type Session struct {
 	GrpcAddr     string
 	CommunityID  string
 	StateEnabled bool
+	// SyncEvents causes event handlers to run synchronously in the listen goroutine.
+	// When true, handlers must NOT call AddHandler or AddHandlerOnce (deadlock).
+	// Default is false (handlers run in separate goroutines).
 	SyncEvents   bool
 	LogLevel     int
 
@@ -653,7 +656,6 @@ func messageFromPacket(p *pb.MessagePacket) *Message {
 }
 
 // memberExtFromProto converts a proto CommunityMemberExtendedResponse to CommunityMember.
-// Stub helper — state.go (Task 14) will use a richer version.
 func memberExtFromProto(communityID string, m *pb.CommunityMemberExtendedResponse) *CommunityMember {
 	mem := &CommunityMember{
 		UserID:      uuidFromProto(m.UserId),
@@ -670,7 +672,6 @@ func memberExtFromProto(communityID string, m *pb.CommunityMemberExtendedRespons
 }
 
 // roleFromProto converts a proto CommunityRoleResponse to Role.
-// Stub helper — state.go (Task 14) will use a richer version.
 func roleFromProto(communityID string, r *pb.CommunityRoleResponse) *Role {
 	return &Role{
 		ID:          uuidFromProto(r.Id),

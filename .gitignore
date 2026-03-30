@@ -1,6 +1,7 @@
 node_modules/
 *.js
 *.txt
+docs/
 .claude/
 internal/proto/*.pb.go
 internal/proto/*_grpc.pb.go
