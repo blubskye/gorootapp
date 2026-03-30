@@ -86,8 +86,8 @@ const (
 	packetTypeWebRtcUserDetach           = 6002
 	packetTypeCommunityMemberBanCreated  = 6201
 	packetTypeCommunityMemberBanDeleted  = 6202
-	packetTypeCommunityMemberRoleAdded   = 6303
-	packetTypeCommunityMemberRoleRemoved = 6302
+	packetTypeCommunityMemberRoleAdded   = 6302
+	packetTypeCommunityMemberRoleRemoved = 6303
 )
 
 // ─── Data model ───────────────────────────────────────────────────────────────

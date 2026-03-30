@@ -45,5 +45,7 @@ func (st *State) onEvent(t string, i interface{}) {}
 // Message looks up a cached message by ID. Returns nil, false if not found.
 // Stub — expanded in Task 14.
 func (st *State) Message(id string) (*Message, bool) {
+	st.RLock()
+	defer st.RUnlock()
 	return nil, false
 }

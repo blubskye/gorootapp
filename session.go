@@ -290,12 +290,13 @@ func (s *Session) listen() {
 				return
 			default:
 				s.log(LogWarning, "listen: stream recv: %v", err)
+				s.handleEvent("Disconnect", &Disconnect{})
 				return
 			}
 		}
 
 		if err := s.decodePacket(msg.Message); err != nil {
-			s.log(LogDebug, "decodePacket: %v", err)
+			s.log(LogWarning, "decodePacket: %v", err)
 		}
 	}
 }
@@ -308,7 +309,10 @@ func readPacketType(data []byte) (int32, bool) {
 			return 0, false
 		}
 		if num == 1 && typ == protowire.VarintType {
-			val, _ := protowire.ConsumeVarint(data[protowire.SizeTag(1):])
+			val, n2 := protowire.ConsumeVarint(data[protowire.SizeTag(1):])
+			if n2 < 0 {
+				return 0, false
+			}
 			return int32(val), true
 		}
 		data = data[n:]
@@ -444,7 +448,12 @@ func (s *Session) decodePacket(data []byte) error {
 			GroupID:     uuidFromProto(p.ChannelGroupId),
 			Name:        p.Name,
 		}
-		s.handleEvent("ChannelUpdate", &ChannelUpdate{Channel: ch})
+		var beforeCh *Channel
+		if s.StateEnabled && s.State != nil {
+			// BeforeUpdate will be populated once state.go implements Channel lookup
+			_ = beforeCh
+		}
+		s.handleEvent("ChannelUpdate", &ChannelUpdate{Channel: ch, BeforeUpdate: beforeCh})
 
 	case packetTypeChannelDeleted:
 		var p pb.ChannelDeletedPacket
