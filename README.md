@@ -1,21 +1,105 @@
-<img src="mascot.jpg" alt="rootgo mascot" width="280" align="right"/>
+<div align="center">
 
-# rootgo
+# ⚡ rootgo ⚡
 
-A Go SDK for the [Root Communications](https://rootapp.net) platform, following [discordgo](https://github.com/bwmarrin/discordgo) conventions.
+### *"I'll carry every packet... just for you~"* 💙
 
-Connects to Root via gRPC (`BidiMessaging` stream), dispatches typed events through `AddHandler`, and provides a full REST-style API over the same gRPC transport.
+<img src="mascot.jpg" alt="rootgo mascot" width="300"/>
 
-## Features
+[![License: AGPL v3](https://img.shields.io/badge/License-AGPL%20v3-blue.svg)](https://www.gnu.org/licenses/agpl-3.0)
+[![Go](https://img.shields.io/badge/Go-1.21+-00ADD8.svg)](https://golang.org/)
+[![gRPC](https://img.shields.io/badge/Transport-gRPC-244c5a.svg)](https://grpc.io/)
 
-- `AddHandler` / `AddHandlerOnce` event subscription (discordgo pattern)
-- Full event coverage: messages, channels, channel groups, community members, roles, files, voice, jobs
-- In-memory `State` cache updated automatically from events
-- `DataStore` — SQLite-backed key-value store with optional TTL (`modernc.org/sqlite`, no CGo)
-- `JobScheduler` — pure-Go scheduler firing `JobFired` events (one-shot and recurring)
-- All gRPC transport; no HTTP/REST to the server
+*A Go SDK for the [Root Communications](https://rootapp.net) platform, following [discordgo](https://github.com/bwmarrin/discordgo) conventions~* ✨
 
-## Quick Start
+---
+
+### 💙 *She's always streaming... just for you* 💙
+
+</div>
+
+## 🌸 About
+
+**rootgo** is a pure-Go SDK that connects to Root via a gRPC `BidiMessaging` stream, dispatches typed events through `AddHandler`, and provides a full REST-style API — all over the same gRPC transport. *No HTTP. No CGo. No excuses~*
+
+---
+
+## 💗 Features
+
+<table>
+<tr>
+<td width="50%">
+
+### 📡 Event System
+*"I'll tell you everything that happens~"*
+- 🎯 `AddHandler` / `AddHandlerOnce` subscriptions
+- ⚡ Full event coverage: messages, channels, members, roles, voice, files, jobs
+- 🔄 Typed dispatch — no interface{} casting
+- 🌀 Async or sync handler execution
+
+</td>
+<td width="50%">
+
+### 🧠 State Cache
+*"I remember everything about everyone~"*
+- 📋 Channels, members, roles, messages
+- 🔄 Auto-updated from live events
+- 🔒 Thread-safe RWMutex reads
+- 💾 Zero network calls for cached data
+
+</td>
+</tr>
+<tr>
+<td width="50%">
+
+### 💾 DataStore
+*"Your secrets are safe with me~"*
+- 🗄️ SQLite-backed key-value store
+- ⏰ Optional TTL expiry per entry
+- 🔧 Pure Go — `modernc.org/sqlite`, no CGo
+- 📦 JSON marshaling for any struct
+
+</td>
+<td width="50%">
+
+### ⏰ Job Scheduler
+*"I'll always remind you on time~"*
+- 🔥 Fires `JobFired` events
+- 🔁 One-shot and recurring schedules
+- 📅 Daily / Weekly / Monthly / Yearly
+- 🧵 Pure-Go, no external deps
+
+</td>
+</tr>
+<tr>
+<td width="50%">
+
+### 🔌 gRPC Transport
+*"Everything goes through me~"*
+- 📶 `BidiMessaging` stream
+- 💓 Automatic heartbeat keep-alive
+- 🔄 `Open()` / `Close()` lifecycle
+- 🛡️ Graceful disconnect events
+
+</td>
+<td width="50%">
+
+### 🎤 Voice & Community
+*"I can reach every corner of your world~"*
+- 🔇 Mute / deafen members
+- ⛔ Voice kick
+- 👑 Role management
+- 🛡️ Access rules & permissions overlay
+
+</td>
+</tr>
+</table>
+
+---
+
+## 🚀 Quick Start
+
+> *"Let me show you how easy this is~"* 💙
 
 ```go
 package main
@@ -54,7 +138,11 @@ func main() {
 }
 ```
 
-## Environment Variables
+---
+
+## 🌐 Environment Variables
+
+*"Tell me where to find you~"* 💙
 
 | Variable | Default | Description |
 |---|---|---|
@@ -63,49 +151,70 @@ func main() {
 | `DEV_GRPC_PORT` | `50051` | Root gRPC server port |
 | `COMMUNITY_ID` | *(required)* | Community UUID the bot operates in |
 
-## API
+---
+
+## 📡 API Reference
+
+*"Ask me anything — I know everything~"* ✨
 
 All methods follow `<Noun><Verb>` naming on `*Session`:
 
-```go
-// Messages
-s.ChannelMessageSend(channelID, content)
-s.ChannelMessageEdit(channelID, messageID, content)
-s.ChannelMessageDelete(channelID, messageID)
-s.ChannelMessages(channelID, limit, beforeID)
-s.ChannelMessagePin(channelID, messageID)
-s.ChannelMessageReactionAdd(channelID, messageID, shortcode)
-s.ChannelTyping(channelID)
+### 💬 Messages
 
-// Channels & Groups
-s.Channel(channelID)
-s.Channels(communityID)
-s.ChannelCreate(communityID, name, channelType)
-s.ChannelEdit(channelID, data)
-s.ChannelDelete(channelID)
-s.ChannelGroup(groupID) / s.ChannelGroups(communityID)
+| Method | Description |
+|--------|-------------|
+| `ChannelMessageSend(channelID, content)` | *"Delivering your words~"* 📨 |
+| `ChannelMessageEdit(channelID, messageID, content)` | *"Fixing what you said~"* ✏️ |
+| `ChannelMessageDelete(channelID, messageID)` | *"Gone. Like it never happened~"* 🗑️ |
+| `ChannelMessages(channelID, limit, beforeID)` | *"Fetching the history~"* 📜 |
+| `ChannelMessagePin(channelID, messageID)` | *"I'll keep this one forever~"* 📌 |
+| `ChannelMessageReactionAdd(channelID, messageID, shortcode)` | *"Expressing feelings~"* 💗 |
+| `ChannelTyping(channelID)` | *"Pretending to type~"* ⌨️ |
 
-// Community
-s.Community(communityID)
-s.CommunityMembers(communityID)
-s.CommunityMemberKick(communityID, userID)
-s.CommunityMemberBan(communityID, userID)
-s.CommunityRoles(communityID)
-s.CommunityMemberRoleAdd(communityID, userID, roleID)
+### 🏠 Channels & Groups
 
-// Voice
-s.VoiceMembers(channelID)
-s.VoiceMuteDeafen(channelID, userID, mute, deafen)
-s.VoiceKick(channelID, userID)
+| Method | Description |
+|--------|-------------|
+| `Channel(channelID)` | *"Which room is this?"* 🚪 |
+| `Channels(communityID)` | *"Show me every room~"* 🏠 |
+| `ChannelCreate(communityID, name, channelType)` | *"Building you a new space~"* 🔨 |
+| `ChannelEdit(channelID, data)` | *"Rearranging the furniture~"* 🎨 |
+| `ChannelDelete(channelID)` | *"Tearing it down~"* 💥 |
+| `ChannelGroup(groupID)` / `ChannelGroups(communityID)` | *"Category management~"* 📁 |
 
-// Files & Access Rules
-s.ChannelFiles(channelID)
-s.AccessRules(channelOrGroupID)
-```
+### 👥 Community
 
-## State Cache
+| Method | Description |
+|--------|-------------|
+| `Community(communityID)` | *"Tell me about your world~"* 🌍 |
+| `CommunityMembers(communityID)` | *"Who's here?"* 👤 |
+| `CommunityMemberKick(communityID, userID)` | *"Time to go~"* 🚪 |
+| `CommunityMemberBan(communityID, userID)` | *"Never coming back~"* ⛔ |
+| `CommunityRoles(communityID)` | *"The hierarchy~"* 👑 |
+| `CommunityMemberRoleAdd(communityID, userID, roleID)` | *"A promotion~"* ⬆️ |
 
-When `StateEnabled = true` (default), the SDK maintains an in-memory cache of channels, members, roles, and recent messages:
+### 🎤 Voice
+
+| Method | Description |
+|--------|-------------|
+| `VoiceMembers(channelID)` | *"Who's talking?"* 🎙️ |
+| `VoiceMuteDeafen(channelID, userID, mute, deafen)` | *"Shhh~"* 🔇 |
+| `VoiceKick(channelID, userID)` | *"Out of my voice channel~"* 👢 |
+
+### 📁 Files & Access Rules
+
+| Method | Description |
+|--------|-------------|
+| `ChannelFiles(channelID)` | *"What's been shared~"* 📎 |
+| `AccessRules(channelOrGroupID)` | *"Who's allowed in~"* 🔐 |
+
+---
+
+## 🧠 State Cache
+
+> *"I remember everything... you never have to ask twice~"* 💙
+
+When `StateEnabled = true` (default), the SDK maintains an in-memory cache updated automatically from live events:
 
 ```go
 ch, err := s.State.Channel(channelID)
@@ -113,20 +222,32 @@ member, err := s.State.Member(userID)
 msg, err := s.State.Message(messageID)
 ```
 
-## DataStore
+---
+
+## 💾 DataStore
+
+> *"Your secrets are safe with me... always~"* 🔒
+
+SQLite-backed key-value store with optional TTL. Pure Go, no CGo required.
 
 ```go
 ds, _ := rootgo.OpenDataStore("bot.db")
-ds.Set("key", myStruct, nil)           // persist
+ds.Set("key", myStruct, nil)           // persist forever
 ds.Get("key", &myStruct)               // retrieve
 ds.Set("session:xyz", token, &expiry)  // with TTL
 ```
 
-## Job Scheduler
+---
+
+## ⏰ Job Scheduler
+
+> *"I'll always be on time... for you~"* 📅
+
+Fire `JobFired` events on a schedule — one-shot or recurring:
 
 ```go
 s.JobScheduler.Create(rootgo.JobCreateRequest{
-    Tag:      "reminders",
+    Tag: "reminders",
     Schedule: rootgo.JobSchedule{
         Start:    time.Now().Add(time.Hour),
         Interval: rootgo.JobIntervalDaily,
@@ -138,7 +259,11 @@ s.AddHandler(func(s *rootgo.Session, e *rootgo.JobFired) {
 })
 ```
 
-## Building
+---
+
+## 🔧 Building
+
+*"Let me compile everything for you~"* ⚙️
 
 ```bash
 # Regenerate proto bindings
@@ -147,10 +272,36 @@ make proto
 # Run tests
 go test ./...
 
-# Build example
+# Build example bot
 go build ./examples/pingpong/
 ```
 
-## License
+---
+
+## 📜 License
+
+*"Everything I have... I give to the community~"* 💙
 
 AGPL-3.0-or-later. Copyright 2026 blubskye.
+
+The AGPL ensures rootgo stays free and open. If you modify and deploy this SDK (even as a network service), your source must be made available.
+
+See the [LICENSE](LICENSE) file for the full legal text.
+
+**Source:** https://github.com/blubskye/gorootapp
+
+---
+
+<div align="center">
+
+### 💙 *"Stay connected... forever~"* 💙
+
+**Built with love and gRPC** ⚡
+
+*rootgo is always streaming... just for you~* 📡
+
+---
+
+⭐ *Star this repo if rootgo carried your packets~* ⭐
+
+</div>
