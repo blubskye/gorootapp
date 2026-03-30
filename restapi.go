@@ -1,5 +1,19 @@
 // Copyright 2026 blubskye
-// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// This file is part of gorootapp.
+//
+// gorootapp is free software: you can redistribute it and/or modify
+// it under the terms of the GNU Affero General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// gorootapp is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU Affero General Public License for more details.
+//
+// You should have received a copy of the GNU Affero General Public License
+// along with gorootapp.  If not, see <https://www.gnu.org/licenses/>.
 
 package rootgo
 
@@ -119,6 +133,7 @@ func (s *Session) ChannelMessage(channelID, messageID string) (*Message, error) 
 
 // ChannelMessages fetches up to limit messages from a channel.
 // If beforeID is non-empty, fetches messages before that message's timestamp (2 RPCs).
+// Note: limit is applied client-side; the full server response is always fetched.
 func (s *Session) ChannelMessages(channelID string, limit int, beforeID string) ([]*Message, error) {
 	chanProto, err := uuidToProto(channelID)
 	if err != nil {
@@ -153,10 +168,19 @@ func (s *Session) ChannelMessages(channelID string, limit int, beforeID string) 
 
 // ChannelMessagePin pins a message.
 func (s *Session) ChannelMessagePin(channelID, messageID string) error {
-	chanProto, _ := uuidToProto(channelID)
-	commProto, _ := uuidToProto(s.CommunityID)
-	msgProto, _ := uuidToProto(messageID)
-	_, err := s.msgClient.PinCreate(s.callCtx(), &pb.MessagePinCreateRequest{
+	chanProto, err := uuidToProto(channelID)
+	if err != nil {
+		return err
+	}
+	commProto, err := uuidToProto(s.CommunityID)
+	if err != nil {
+		return err
+	}
+	msgProto, err := uuidToProto(messageID)
+	if err != nil {
+		return err
+	}
+	_, err = s.msgClient.PinCreate(s.callCtx(), &pb.MessagePinCreateRequest{
 		Context:     &pb.RootContext{CommandId: newCommandID()},
 		ContainerId: chanProto,
 		CommunityId: commProto,
@@ -167,10 +191,19 @@ func (s *Session) ChannelMessagePin(channelID, messageID string) error {
 
 // ChannelMessageUnpin unpins a message.
 func (s *Session) ChannelMessageUnpin(channelID, messageID string) error {
-	chanProto, _ := uuidToProto(channelID)
-	commProto, _ := uuidToProto(s.CommunityID)
-	msgProto, _ := uuidToProto(messageID)
-	_, err := s.msgClient.PinDelete(s.callCtx(), &pb.MessagePinDeleteRequest{
+	chanProto, err := uuidToProto(channelID)
+	if err != nil {
+		return err
+	}
+	commProto, err := uuidToProto(s.CommunityID)
+	if err != nil {
+		return err
+	}
+	msgProto, err := uuidToProto(messageID)
+	if err != nil {
+		return err
+	}
+	_, err = s.msgClient.PinDelete(s.callCtx(), &pb.MessagePinDeleteRequest{
 		Context:     &pb.RootContext{CommandId: newCommandID()},
 		ContainerId: chanProto,
 		CommunityId: commProto,
@@ -181,8 +214,14 @@ func (s *Session) ChannelMessageUnpin(channelID, messageID string) error {
 
 // ChannelPinnedMessages lists all pinned messages in a channel.
 func (s *Session) ChannelPinnedMessages(channelID string) ([]*Message, error) {
-	chanProto, _ := uuidToProto(channelID)
-	commProto, _ := uuidToProto(s.CommunityID)
+	chanProto, err := uuidToProto(channelID)
+	if err != nil {
+		return nil, err
+	}
+	commProto, err := uuidToProto(s.CommunityID)
+	if err != nil {
+		return nil, err
+	}
 	resp, err := s.msgClient.PinList(s.callCtx(), &pb.MessagePinListRequest{
 		ContainerId: chanProto,
 		CommunityId: commProto,
@@ -199,10 +238,19 @@ func (s *Session) ChannelPinnedMessages(channelID string) ([]*Message, error) {
 
 // ChannelMessageReactionAdd adds a reaction to a message.
 func (s *Session) ChannelMessageReactionAdd(channelID, messageID, shortcode string) error {
-	chanProto, _ := uuidToProto(channelID)
-	commProto, _ := uuidToProto(s.CommunityID)
-	msgProto, _ := uuidToProto(messageID)
-	_, err := s.msgClient.ReactionCreate(s.callCtx(), &pb.MessageReactionCreateRequest{
+	chanProto, err := uuidToProto(channelID)
+	if err != nil {
+		return err
+	}
+	commProto, err := uuidToProto(s.CommunityID)
+	if err != nil {
+		return err
+	}
+	msgProto, err := uuidToProto(messageID)
+	if err != nil {
+		return err
+	}
+	_, err = s.msgClient.ReactionCreate(s.callCtx(), &pb.MessageReactionCreateRequest{
 		Context:     &pb.RootContext{CommandId: newCommandID()},
 		ContainerId: chanProto,
 		CommunityId: commProto,
@@ -214,10 +262,19 @@ func (s *Session) ChannelMessageReactionAdd(channelID, messageID, shortcode stri
 
 // ChannelMessageReactionRemove removes a reaction from a message.
 func (s *Session) ChannelMessageReactionRemove(channelID, messageID, shortcode string) error {
-	chanProto, _ := uuidToProto(channelID)
-	commProto, _ := uuidToProto(s.CommunityID)
-	msgProto, _ := uuidToProto(messageID)
-	_, err := s.msgClient.ReactionDelete(s.callCtx(), &pb.MessageReactionDeleteRequest{
+	chanProto, err := uuidToProto(channelID)
+	if err != nil {
+		return err
+	}
+	commProto, err := uuidToProto(s.CommunityID)
+	if err != nil {
+		return err
+	}
+	msgProto, err := uuidToProto(messageID)
+	if err != nil {
+		return err
+	}
+	_, err = s.msgClient.ReactionDelete(s.callCtx(), &pb.MessageReactionDeleteRequest{
 		Context:     &pb.RootContext{CommandId: newCommandID()},
 		ContainerId: chanProto,
 		CommunityId: commProto,
@@ -229,9 +286,15 @@ func (s *Session) ChannelMessageReactionRemove(channelID, messageID, shortcode s
 
 // ChannelTyping sends a typing indicator to a channel.
 func (s *Session) ChannelTyping(channelID string) error {
-	chanProto, _ := uuidToProto(channelID)
-	commProto, _ := uuidToProto(s.CommunityID)
-	_, err := s.msgClient.SetTypingIndicator(s.callCtx(), &pb.MessageSetTypingIndicatorRequest{
+	chanProto, err := uuidToProto(channelID)
+	if err != nil {
+		return err
+	}
+	commProto, err := uuidToProto(s.CommunityID)
+	if err != nil {
+		return err
+	}
+	_, err = s.msgClient.SetTypingIndicator(s.callCtx(), &pb.MessageSetTypingIndicatorRequest{
 		ContainerId: chanProto,
 		CommunityId: commProto,
 		IsTyping:    true,
@@ -253,7 +316,10 @@ func channelFromResponse(r *pb.ChannelResponse) *Channel {
 }
 
 func (s *Session) Channel(channelID string) (*Channel, error) {
-	commProto, _ := uuidToProto(s.CommunityID)
+	commProto, err := uuidToProto(s.CommunityID)
+	if err != nil {
+		return nil, err
+	}
 	idProto, err := uuidToProto(channelID)
 	if err != nil {
 		return nil, err
@@ -285,7 +351,10 @@ func (s *Session) Channels(communityID string) ([]*Channel, error) {
 }
 
 func (s *Session) ChannelCreate(communityID, name string, channelType ChannelType) (*Channel, error) {
-	commProto, _ := uuidToProto(communityID)
+	commProto, err := uuidToProto(communityID)
+	if err != nil {
+		return nil, err
+	}
 	resp, err := s.chanClient.Create(s.callCtx(), &pb.ChannelCreateRequest{
 		Context:     &pb.RootContext{CommandId: newCommandID()},
 		CommunityId: commProto,
@@ -305,8 +374,14 @@ func (s *Session) ChannelCreate(communityID, name string, channelType ChannelTyp
 }
 
 func (s *Session) ChannelEdit(channelID string, data *ChannelEdit) (*Channel, error) {
-	commProto, _ := uuidToProto(s.CommunityID)
-	idProto, _ := uuidToProto(channelID)
+	commProto, err := uuidToProto(s.CommunityID)
+	if err != nil {
+		return nil, err
+	}
+	idProto, err := uuidToProto(channelID)
+	if err != nil {
+		return nil, err
+	}
 	resp, err := s.chanClient.Edit(s.callCtx(), &pb.ChannelEditRequest{
 		Context:     &pb.RootContext{CommandId: newCommandID()},
 		CommunityId: commProto,
@@ -320,9 +395,15 @@ func (s *Session) ChannelEdit(channelID string, data *ChannelEdit) (*Channel, er
 }
 
 func (s *Session) ChannelDelete(channelID string) error {
-	commProto, _ := uuidToProto(s.CommunityID)
-	idProto, _ := uuidToProto(channelID)
-	_, err := s.chanClient.Delete(s.callCtx(), &pb.ChannelDeleteRequest{
+	commProto, err := uuidToProto(s.CommunityID)
+	if err != nil {
+		return err
+	}
+	idProto, err := uuidToProto(channelID)
+	if err != nil {
+		return err
+	}
+	_, err = s.chanClient.Delete(s.callCtx(), &pb.ChannelDeleteRequest{
 		Context:     &pb.RootContext{CommandId: newCommandID()},
 		CommunityId: commProto,
 		Id:          idProto,
@@ -342,8 +423,14 @@ func channelGroupFromResponse(r *pb.ChannelGroupResponse) *ChannelGroup {
 }
 
 func (s *Session) ChannelGroup(groupID string) (*ChannelGroup, error) {
-	commProto, _ := uuidToProto(s.CommunityID)
-	idProto, _ := uuidToProto(groupID)
+	commProto, err := uuidToProto(s.CommunityID)
+	if err != nil {
+		return nil, err
+	}
+	idProto, err := uuidToProto(groupID)
+	if err != nil {
+		return nil, err
+	}
 	resp, err := s.chanGroupClient.Get(s.callCtx(), &pb.ChannelGroupGetRequest{
 		CommunityId: commProto,
 		Id:          idProto,
@@ -355,7 +442,10 @@ func (s *Session) ChannelGroup(groupID string) (*ChannelGroup, error) {
 }
 
 func (s *Session) ChannelGroups(communityID string) ([]*ChannelGroup, error) {
-	commProto, _ := uuidToProto(communityID)
+	commProto, err := uuidToProto(communityID)
+	if err != nil {
+		return nil, err
+	}
 	resp, err := s.chanGroupClient.List(s.callCtx(), &pb.ChannelGroupListRequest{CommunityId: commProto})
 	if err != nil {
 		return nil, wrapGRPCError(err)
@@ -368,7 +458,10 @@ func (s *Session) ChannelGroups(communityID string) ([]*ChannelGroup, error) {
 }
 
 func (s *Session) ChannelGroupCreate(communityID, name string) (*ChannelGroup, error) {
-	commProto, _ := uuidToProto(communityID)
+	commProto, err := uuidToProto(communityID)
+	if err != nil {
+		return nil, err
+	}
 	resp, err := s.chanGroupClient.Create(s.callCtx(), &pb.ChannelGroupCreateRequest{
 		Context:     &pb.RootContext{CommandId: newCommandID()},
 		CommunityId: commProto,
@@ -385,8 +478,14 @@ func (s *Session) ChannelGroupCreate(communityID, name string) (*ChannelGroup, e
 }
 
 func (s *Session) ChannelGroupEdit(groupID string, data *ChannelGroupEdit) (*ChannelGroup, error) {
-	commProto, _ := uuidToProto(s.CommunityID)
-	idProto, _ := uuidToProto(groupID)
+	commProto, err := uuidToProto(s.CommunityID)
+	if err != nil {
+		return nil, err
+	}
+	idProto, err := uuidToProto(groupID)
+	if err != nil {
+		return nil, err
+	}
 	resp, err := s.chanGroupClient.Edit(s.callCtx(), &pb.ChannelGroupEditRequest{
 		Context:     &pb.RootContext{CommandId: newCommandID()},
 		CommunityId: commProto,
@@ -400,9 +499,15 @@ func (s *Session) ChannelGroupEdit(groupID string, data *ChannelGroupEdit) (*Cha
 }
 
 func (s *Session) ChannelGroupDelete(groupID string) error {
-	commProto, _ := uuidToProto(s.CommunityID)
-	idProto, _ := uuidToProto(groupID)
-	_, err := s.chanGroupClient.Delete(s.callCtx(), &pb.ChannelGroupDeleteRequest{
+	commProto, err := uuidToProto(s.CommunityID)
+	if err != nil {
+		return err
+	}
+	idProto, err := uuidToProto(groupID)
+	if err != nil {
+		return err
+	}
+	_, err = s.chanGroupClient.Delete(s.callCtx(), &pb.ChannelGroupDeleteRequest{
 		Context:     &pb.RootContext{CommandId: newCommandID()},
 		CommunityId: commProto,
 		Id:          idProto,
@@ -413,7 +518,10 @@ func (s *Session) ChannelGroupDelete(groupID string) error {
 // ─── Community ────────────────────────────────────────────────────────────────
 
 func (s *Session) Community(communityID string) (*Community, error) {
-	commProto, _ := uuidToProto(communityID)
+	commProto, err := uuidToProto(communityID)
+	if err != nil {
+		return nil, err
+	}
 	resp, err := s.communityClient.Get(s.callCtx(), &pb.CommunityGetRequest{CommunityId: commProto})
 	if err != nil {
 		return nil, wrapGRPCError(err)
@@ -422,7 +530,10 @@ func (s *Session) Community(communityID string) (*Community, error) {
 }
 
 func (s *Session) CommunityEdit(communityID string, data *CommunityEdit) (*Community, error) {
-	commProto, _ := uuidToProto(communityID)
+	commProto, err := uuidToProto(communityID)
+	if err != nil {
+		return nil, err
+	}
 	resp, err := s.communityClient.Edit(s.callCtx(), &pb.CommunityEditRequest{
 		Context:     &pb.RootContext{CommandId: newCommandID()},
 		CommunityId: commProto,
@@ -435,8 +546,14 @@ func (s *Session) CommunityEdit(communityID string, data *CommunityEdit) (*Commu
 }
 
 func (s *Session) CommunityMember(communityID, userID string) (*CommunityMember, error) {
-	commProto, _ := uuidToProto(communityID)
-	userProto, _ := uuidToProto(userID)
+	commProto, err := uuidToProto(communityID)
+	if err != nil {
+		return nil, err
+	}
+	userProto, err := uuidToProto(userID)
+	if err != nil {
+		return nil, err
+	}
 	resp, err := s.memberClient.Get(s.callCtx(), &pb.CommunityMemberGetRequest{
 		CommunityId: commProto,
 		UserId:      userProto,
@@ -448,7 +565,10 @@ func (s *Session) CommunityMember(communityID, userID string) (*CommunityMember,
 }
 
 func (s *Session) CommunityMembers(communityID string) ([]*CommunityMember, error) {
-	commProto, _ := uuidToProto(communityID)
+	commProto, err := uuidToProto(communityID)
+	if err != nil {
+		return nil, err
+	}
 	resp, err := s.memberClient.ListAll(s.callCtx(), &pb.CommunityMemberListAllRequest{CommunityId: commProto})
 	if err != nil {
 		return nil, wrapGRPCError(err)
@@ -461,9 +581,15 @@ func (s *Session) CommunityMembers(communityID string) ([]*CommunityMember, erro
 }
 
 func (s *Session) CommunityMemberKick(communityID, userID string) error {
-	commProto, _ := uuidToProto(communityID)
-	userProto, _ := uuidToProto(userID)
-	_, err := s.banClient.Kick(s.callCtx(), &pb.CommunityMemberBanKickRequest{
+	commProto, err := uuidToProto(communityID)
+	if err != nil {
+		return err
+	}
+	userProto, err := uuidToProto(userID)
+	if err != nil {
+		return err
+	}
+	_, err = s.banClient.Kick(s.callCtx(), &pb.CommunityMemberBanKickRequest{
 		Context:     &pb.RootContext{CommandId: newCommandID()},
 		CommunityId: commProto,
 		UserId:      userProto,
@@ -472,9 +598,15 @@ func (s *Session) CommunityMemberKick(communityID, userID string) error {
 }
 
 func (s *Session) CommunityMemberBan(communityID, userID string) error {
-	commProto, _ := uuidToProto(communityID)
-	userProto, _ := uuidToProto(userID)
-	_, err := s.banClient.Create(s.callCtx(), &pb.CommunityMemberBanCreateRequest{
+	commProto, err := uuidToProto(communityID)
+	if err != nil {
+		return err
+	}
+	userProto, err := uuidToProto(userID)
+	if err != nil {
+		return err
+	}
+	_, err = s.banClient.Create(s.callCtx(), &pb.CommunityMemberBanCreateRequest{
 		Context:     &pb.RootContext{CommandId: newCommandID()},
 		CommunityId: commProto,
 		UserId:      userProto,
@@ -483,9 +615,15 @@ func (s *Session) CommunityMemberBan(communityID, userID string) error {
 }
 
 func (s *Session) CommunityMemberUnban(communityID, userID string) error {
-	commProto, _ := uuidToProto(communityID)
-	userProto, _ := uuidToProto(userID)
-	_, err := s.banClient.Delete(s.callCtx(), &pb.CommunityMemberBanDeleteRequest{
+	commProto, err := uuidToProto(communityID)
+	if err != nil {
+		return err
+	}
+	userProto, err := uuidToProto(userID)
+	if err != nil {
+		return err
+	}
+	_, err = s.banClient.Delete(s.callCtx(), &pb.CommunityMemberBanDeleteRequest{
 		Context:     &pb.RootContext{CommandId: newCommandID()},
 		CommunityId: commProto,
 		UserId:      userProto,
@@ -494,7 +632,10 @@ func (s *Session) CommunityMemberUnban(communityID, userID string) error {
 }
 
 func (s *Session) CommunityMemberBans(communityID string) ([]*CommunityMemberBan, error) {
-	commProto, _ := uuidToProto(communityID)
+	commProto, err := uuidToProto(communityID)
+	if err != nil {
+		return nil, err
+	}
 	resp, err := s.banClient.List(s.callCtx(), &pb.CommunityMemberBanListRequest{CommunityId: commProto})
 	if err != nil {
 		return nil, wrapGRPCError(err)
@@ -517,7 +658,10 @@ func (s *Session) CommunityMemberBans(communityID string) ([]*CommunityMemberBan
 }
 
 func (s *Session) CommunityRoleCreate(communityID string, data *RoleCreate) (*Role, error) {
-	commProto, _ := uuidToProto(communityID)
+	commProto, err := uuidToProto(communityID)
+	if err != nil {
+		return nil, err
+	}
 	req := &pb.CommunityRoleCreateRequest{
 		Context:     &pb.RootContext{CommandId: newCommandID()},
 		CommunityId: commProto,
@@ -534,8 +678,14 @@ func (s *Session) CommunityRoleCreate(communityID string, data *RoleCreate) (*Ro
 }
 
 func (s *Session) CommunityRoleEdit(communityID, roleID string, data *RoleEdit) (*Role, error) {
-	commProto, _ := uuidToProto(communityID)
-	idProto, _ := uuidToProto(roleID)
+	commProto, err := uuidToProto(communityID)
+	if err != nil {
+		return nil, err
+	}
+	idProto, err := uuidToProto(roleID)
+	if err != nil {
+		return nil, err
+	}
 	resp, err := s.roleClient.Edit(s.callCtx(), &pb.CommunityRoleEditRequest{
 		Context:     &pb.RootContext{CommandId: newCommandID()},
 		CommunityId: commProto,
@@ -550,9 +700,15 @@ func (s *Session) CommunityRoleEdit(communityID, roleID string, data *RoleEdit) 
 }
 
 func (s *Session) CommunityRoleDelete(communityID, roleID string) error {
-	commProto, _ := uuidToProto(communityID)
-	idProto, _ := uuidToProto(roleID)
-	_, err := s.roleClient.Delete(s.callCtx(), &pb.CommunityRoleDeleteRequest{
+	commProto, err := uuidToProto(communityID)
+	if err != nil {
+		return err
+	}
+	idProto, err := uuidToProto(roleID)
+	if err != nil {
+		return err
+	}
+	_, err = s.roleClient.Delete(s.callCtx(), &pb.CommunityRoleDeleteRequest{
 		Context:     &pb.RootContext{CommandId: newCommandID()},
 		CommunityId: commProto,
 		Id:          idProto,
@@ -561,7 +717,10 @@ func (s *Session) CommunityRoleDelete(communityID, roleID string) error {
 }
 
 func (s *Session) CommunityRoles(communityID string) ([]*Role, error) {
-	commProto, _ := uuidToProto(communityID)
+	commProto, err := uuidToProto(communityID)
+	if err != nil {
+		return nil, err
+	}
 	resp, err := s.roleClient.List(s.callCtx(), &pb.CommunityRoleListRequest{CommunityId: commProto})
 	if err != nil {
 		return nil, wrapGRPCError(err)
@@ -574,10 +733,19 @@ func (s *Session) CommunityRoles(communityID string) ([]*Role, error) {
 }
 
 func (s *Session) CommunityMemberRoleAdd(communityID, userID, roleID string) error {
-	commProto, _ := uuidToProto(communityID)
-	userProto, _ := uuidToProto(userID)
-	roleProto, _ := uuidToProto(roleID)
-	_, err := s.memberRoleClient.Add(s.callCtx(), &pb.CommunityMemberRoleAddRequest{
+	commProto, err := uuidToProto(communityID)
+	if err != nil {
+		return err
+	}
+	userProto, err := uuidToProto(userID)
+	if err != nil {
+		return err
+	}
+	roleProto, err := uuidToProto(roleID)
+	if err != nil {
+		return err
+	}
+	_, err = s.memberRoleClient.Add(s.callCtx(), &pb.CommunityMemberRoleAddRequest{
 		Context:         &pb.RootContext{CommandId: newCommandID()},
 		CommunityId:     commProto,
 		CommunityRoleId: roleProto,
@@ -587,10 +755,19 @@ func (s *Session) CommunityMemberRoleAdd(communityID, userID, roleID string) err
 }
 
 func (s *Session) CommunityMemberRoleRemove(communityID, userID, roleID string) error {
-	commProto, _ := uuidToProto(communityID)
-	userProto, _ := uuidToProto(userID)
-	roleProto, _ := uuidToProto(roleID)
-	_, err := s.memberRoleClient.Remove(s.callCtx(), &pb.CommunityMemberRoleRemoveRequest{
+	commProto, err := uuidToProto(communityID)
+	if err != nil {
+		return err
+	}
+	userProto, err := uuidToProto(userID)
+	if err != nil {
+		return err
+	}
+	roleProto, err := uuidToProto(roleID)
+	if err != nil {
+		return err
+	}
+	_, err = s.memberRoleClient.Remove(s.callCtx(), &pb.CommunityMemberRoleRemoveRequest{
 		Context:         &pb.RootContext{CommandId: newCommandID()},
 		CommunityId:     commProto,
 		CommunityRoleId: roleProto,
@@ -602,9 +779,18 @@ func (s *Session) CommunityMemberRoleRemove(communityID, userID, roleID string) 
 // ─── Voice ────────────────────────────────────────────────────────────────────
 
 func (s *Session) VoiceMuteDeafen(channelID, userID string, mute, deafen bool) error {
-	commProto, _ := uuidToProto(s.CommunityID)
-	chanProto, _ := uuidToProto(channelID)
-	userProto, _ := uuidToProto(userID)
+	commProto, err := uuidToProto(s.CommunityID)
+	if err != nil {
+		return err
+	}
+	chanProto, err := uuidToProto(channelID)
+	if err != nil {
+		return err
+	}
+	userProto, err := uuidToProto(userID)
+	if err != nil {
+		return err
+	}
 	req := &pb.WebRtcSetMuteAndDeafenOtherRequest{
 		Context:     &pb.RootContext{CommandId: newCommandID()},
 		CommunityId: commProto,
@@ -613,15 +799,24 @@ func (s *Session) VoiceMuteDeafen(channelID, userID string, mute, deafen bool) e
 		IsMuted:     wrapperspb.Bool(mute),
 		IsDeafened:  wrapperspb.Bool(deafen),
 	}
-	_, err := s.webRtcClient.SetMuteAndDeafenOther(s.callCtx(), req)
+	_, err = s.webRtcClient.SetMuteAndDeafenOther(s.callCtx(), req)
 	return wrapGRPCError(err)
 }
 
 func (s *Session) VoiceKick(channelID, userID string) error {
-	commProto, _ := uuidToProto(s.CommunityID)
-	chanProto, _ := uuidToProto(channelID)
-	userProto, _ := uuidToProto(userID)
-	_, err := s.webRtcClient.Kick(s.callCtx(), &pb.WebRtcKickRequest{
+	commProto, err := uuidToProto(s.CommunityID)
+	if err != nil {
+		return err
+	}
+	chanProto, err := uuidToProto(channelID)
+	if err != nil {
+		return err
+	}
+	userProto, err := uuidToProto(userID)
+	if err != nil {
+		return err
+	}
+	_, err = s.webRtcClient.Kick(s.callCtx(), &pb.WebRtcKickRequest{
 		Context:     &pb.RootContext{CommandId: newCommandID()},
 		CommunityId: commProto,
 		ContainerId: chanProto,
@@ -631,8 +826,14 @@ func (s *Session) VoiceKick(channelID, userID string) error {
 }
 
 func (s *Session) VoiceMembers(channelID string) ([]*VoiceState, error) {
-	commProto, _ := uuidToProto(s.CommunityID)
-	chanProto, _ := uuidToProto(channelID)
+	commProto, err := uuidToProto(s.CommunityID)
+	if err != nil {
+		return nil, err
+	}
+	chanProto, err := uuidToProto(channelID)
+	if err != nil {
+		return nil, err
+	}
 	resp, err := s.webRtcClient.List(s.callCtx(), &pb.WebRtcListRequest{
 		CommunityId: commProto,
 		ContainerId: chanProto,
@@ -669,9 +870,18 @@ func fileFromProto(f *pb.FileResponse) *ChannelFile {
 }
 
 func (s *Session) ChannelFile(channelID, fileID string) (*ChannelFile, error) {
-	commProto, _ := uuidToProto(s.CommunityID)
-	chanProto, _ := uuidToProto(channelID)
-	idProto, _ := uuidToProto(fileID)
+	commProto, err := uuidToProto(s.CommunityID)
+	if err != nil {
+		return nil, err
+	}
+	chanProto, err := uuidToProto(channelID)
+	if err != nil {
+		return nil, err
+	}
+	idProto, err := uuidToProto(fileID)
+	if err != nil {
+		return nil, err
+	}
 	resp, err := s.fileClient.Get(s.callCtx(), &pb.FileGetRequest{
 		CommunityId: commProto,
 		ContainerId: chanProto,
@@ -680,12 +890,20 @@ func (s *Session) ChannelFile(channelID, fileID string) (*ChannelFile, error) {
 	if err != nil {
 		return nil, wrapGRPCError(err)
 	}
-	return fileFromProto(resp), nil
+	f := fileFromProto(resp)
+	f.CommunityID = s.CommunityID
+	return f, nil
 }
 
 func (s *Session) ChannelFiles(channelID string) ([]*ChannelFile, error) {
-	commProto, _ := uuidToProto(s.CommunityID)
-	chanProto, _ := uuidToProto(channelID)
+	commProto, err := uuidToProto(s.CommunityID)
+	if err != nil {
+		return nil, err
+	}
+	chanProto, err := uuidToProto(channelID)
+	if err != nil {
+		return nil, err
+	}
 	resp, err := s.fileClient.List(s.callCtx(), &pb.FileListRequest{
 		CommunityId: commProto,
 		ContainerId: chanProto,
@@ -695,16 +913,27 @@ func (s *Session) ChannelFiles(channelID string) ([]*ChannelFile, error) {
 	}
 	out := make([]*ChannelFile, 0, len(resp.Files))
 	for _, f := range resp.Files {
-		out = append(out, fileFromProto(f))
+		cf := fileFromProto(f)
+		cf.CommunityID = s.CommunityID
+		out = append(out, cf)
 	}
 	return out, nil
 }
 
 func (s *Session) ChannelFileDelete(channelID, fileID string) error {
-	commProto, _ := uuidToProto(s.CommunityID)
-	chanProto, _ := uuidToProto(channelID)
-	idProto, _ := uuidToProto(fileID)
-	_, err := s.fileClient.Delete(s.callCtx(), &pb.FileDeleteRequest{
+	commProto, err := uuidToProto(s.CommunityID)
+	if err != nil {
+		return err
+	}
+	chanProto, err := uuidToProto(channelID)
+	if err != nil {
+		return err
+	}
+	idProto, err := uuidToProto(fileID)
+	if err != nil {
+		return err
+	}
+	_, err = s.fileClient.Delete(s.callCtx(), &pb.FileDeleteRequest{
 		CommunityId: commProto,
 		ContainerId: chanProto,
 		Id:          idProto,
@@ -771,9 +1000,18 @@ func permissionsToOverlay(p ChannelPermissions) *pb.AccessRuleOverlay {
 }
 
 func (s *Session) AccessRuleCreate(data *AccessRuleCreate) (*AccessRule, error) {
-	commProto, _ := uuidToProto(s.CommunityID)
-	chanProto, _ := uuidToProto(data.ChannelOrGroupID)
-	roleProto, _ := uuidToProto(data.RoleOrMemberID)
+	commProto, err := uuidToProto(s.CommunityID)
+	if err != nil {
+		return nil, err
+	}
+	chanProto, err := uuidToProto(data.ChannelOrGroupID)
+	if err != nil {
+		return nil, err
+	}
+	roleProto, err := uuidToProto(data.RoleOrMemberID)
+	if err != nil {
+		return nil, err
+	}
 	resp, err := s.accessRuleClient.Create(s.callCtx(), &pb.AccessRuleCreateRequest{
 		Context:                 &pb.RootContext{CommandId: newCommandID()},
 		CommunityId:             commProto,
@@ -788,9 +1026,18 @@ func (s *Session) AccessRuleCreate(data *AccessRuleCreate) (*AccessRule, error) 
 }
 
 func (s *Session) AccessRuleEdit(channelOrGroupID, roleOrMemberID string, data *AccessRuleEdit) (*AccessRule, error) {
-	commProto, _ := uuidToProto(s.CommunityID)
-	chanProto, _ := uuidToProto(channelOrGroupID)
-	roleProto, _ := uuidToProto(roleOrMemberID)
+	commProto, err := uuidToProto(s.CommunityID)
+	if err != nil {
+		return nil, err
+	}
+	chanProto, err := uuidToProto(channelOrGroupID)
+	if err != nil {
+		return nil, err
+	}
+	roleProto, err := uuidToProto(roleOrMemberID)
+	if err != nil {
+		return nil, err
+	}
 	resp, err := s.accessRuleClient.Edit(s.callCtx(), &pb.AccessRuleEditRequest{
 		Context:                 &pb.RootContext{CommandId: newCommandID()},
 		CommunityId:             commProto,
@@ -805,10 +1052,19 @@ func (s *Session) AccessRuleEdit(channelOrGroupID, roleOrMemberID string, data *
 }
 
 func (s *Session) AccessRuleDelete(channelOrGroupID, roleOrMemberID string) error {
-	commProto, _ := uuidToProto(s.CommunityID)
-	chanProto, _ := uuidToProto(channelOrGroupID)
-	roleProto, _ := uuidToProto(roleOrMemberID)
-	_, err := s.accessRuleClient.Delete(s.callCtx(), &pb.AccessRuleDeleteRequest{
+	commProto, err := uuidToProto(s.CommunityID)
+	if err != nil {
+		return err
+	}
+	chanProto, err := uuidToProto(channelOrGroupID)
+	if err != nil {
+		return err
+	}
+	roleProto, err := uuidToProto(roleOrMemberID)
+	if err != nil {
+		return err
+	}
+	_, err = s.accessRuleClient.Delete(s.callCtx(), &pb.AccessRuleDeleteRequest{
 		Context:                 &pb.RootContext{CommandId: newCommandID()},
 		CommunityId:             commProto,
 		ChannelOrChannelGroupId: chanProto,
@@ -818,8 +1074,14 @@ func (s *Session) AccessRuleDelete(channelOrGroupID, roleOrMemberID string) erro
 }
 
 func (s *Session) AccessRules(channelOrGroupID string) ([]*AccessRule, error) {
-	commProto, _ := uuidToProto(s.CommunityID)
-	chanProto, _ := uuidToProto(channelOrGroupID)
+	commProto, err := uuidToProto(s.CommunityID)
+	if err != nil {
+		return nil, err
+	}
+	chanProto, err := uuidToProto(channelOrGroupID)
+	if err != nil {
+		return nil, err
+	}
 	resp, err := s.accessRuleClient.ListByChannelOrChannelGroup(s.callCtx(),
 		&pb.AccessRuleListByChannelOrChannelGroupRequest{
 			CommunityId:             commProto,
