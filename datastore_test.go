@@ -29,7 +29,10 @@ func TestDataStoreSetGet(t *testing.T) {
 }
 
 func TestDataStoreDelete(t *testing.T) {
-	ds, _ := openDataStore(":memory:")
+	ds, err := openDataStore(":memory:")
+	if err != nil {
+		t.Fatal(err)
+	}
 	defer ds.close()
 	ds.Set("del", "value", nil)
 	ds.Delete("del")
@@ -40,7 +43,10 @@ func TestDataStoreDelete(t *testing.T) {
 }
 
 func TestDataStoreExpiry(t *testing.T) {
-	ds, _ := openDataStore(":memory:")
+	ds, err := openDataStore(":memory:")
+	if err != nil {
+		t.Fatal(err)
+	}
 	defer ds.close()
 	past := time.Now().Add(-time.Second)
 	ds.Set("expired", "value", &past)
@@ -51,7 +57,10 @@ func TestDataStoreExpiry(t *testing.T) {
 }
 
 func TestDataStoreSelect(t *testing.T) {
-	ds, _ := openDataStore(":memory:")
+	ds, err := openDataStore(":memory:")
+	if err != nil {
+		t.Fatal(err)
+	}
 	defer ds.close()
 	ds.Set("prefix:a", "va", nil)
 	ds.Set("prefix:b", "vb", nil)

@@ -96,8 +96,9 @@ func (js *JobScheduler) fire(id string) {
 		nextDelay = 365 * 24 * time.Hour
 	}
 
-	if nextDelay > 0 && (job.Schedule.End == nil || time.Now().Add(nextDelay).Before(*job.Schedule.End)) {
-		job.NextFireTime = time.Now().Add(nextDelay)
+	now := time.Now()
+	if nextDelay > 0 && (job.Schedule.End == nil || now.Add(nextDelay).Before(*job.Schedule.End)) {
+		job.NextFireTime = now.Add(nextDelay)
 		entry.job = job
 		entry.timer.Reset(nextDelay)
 	} else {
