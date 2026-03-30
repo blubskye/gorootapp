@@ -276,6 +276,20 @@ go test ./...
 go build ./examples/pingpong/
 ```
 
+## 🧬 Proto Maintenance
+
+*"I know every packet format by heart~"* 📡
+
+The `.proto` files in [`protos/`](protos/) are hand-reconstructed from the official Root bundle — the server does not publish them publicly. Generated Go bindings (`internal/proto/*.pb.go`) are excluded from version control via `.gitignore` and are rebuilt locally with `make proto`.
+
+Event handler wrappers (`eventhandlers.go`) are generated from [`tools/cmd/eventhandlers`](tools/cmd/eventhandlers/) via:
+
+```bash
+go generate ./...
+```
+
+If the Root platform adds new packet types or fields, update the relevant `.proto` and re-run `make proto && go generate ./...`.
+
 ---
 
 ## 📜 License

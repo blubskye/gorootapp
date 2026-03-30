@@ -22,10 +22,19 @@ package rootgo
 
 import "os"
 
-// New creates a new Session from the given bot token.
-// GrpcAddr defaults to DEV_GRPC_IP:DEV_GRPC_PORT environment variables,
-// falling back to localhost:50051 if not set.
-// CommunityID defaults to the COMMUNITY_ID environment variable.
+// New creates a new Session for the given bot token.
+//
+// Connection parameters are read from environment variables:
+//   - DEV_GRPC_IP / DEV_GRPC_PORT — gRPC server address (default: localhost:50051)
+//   - COMMUNITY_ID — community UUID the bot operates in
+//
+// The returned Session is not yet connected; call [Session.Open] to establish
+// the gRPC stream and begin receiving events.
+//
+//	s, err := rootgo.New(os.Getenv("DEV_TOKEN"))
+//	s.AddHandler(func(s *rootgo.Session, e *rootgo.ChannelMessageCreate) { … })
+//	s.Open()
+//	defer s.Close()
 func New(token string) (*Session, error) {
 	grpcAddr := os.Getenv("DEV_GRPC_IP") + ":" + os.Getenv("DEV_GRPC_PORT")
 	if grpcAddr == ":" {

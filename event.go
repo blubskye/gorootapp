@@ -74,8 +74,20 @@ func (s *Session) removeEventHandlerInstance(t string, ehi *eventHandlerInstance
 	}
 }
 
-// AddHandler registers a handler function. Returns a deregister function.
-// The handler must be a func(*Session, *EventType) matching a known event type.
+// AddHandler registers a typed event handler and returns a deregister function.
+//
+// handler must be a func(*Session, *T) where T is a known event type (e.g.
+// *ChannelMessageCreate, *Connect, *VoiceStateUpdate). Passing an unrecognised
+// type logs an error and returns a no-op deregister function.
+//
+// By default handlers run in their own goroutine. Set [Session.SyncEvents] to
+// true to run them synchronously — but note that synchronous handlers must not
+// call AddHandler or AddHandlerOnce (deadlock).
+//
+//	remove := s.AddHandler(func(s *rootgo.Session, e *rootgo.ChannelMessageCreate) {
+//	    fmt.Println(e.Content)
+//	})
+//	defer remove()
 func (s *Session) AddHandler(handler interface{}) func() {
 	eh := handlerForInterface(handler)
 	if eh == nil {
